@@ -45,3 +45,18 @@
     validate: /usr/sbin/sshd -t -f %s
   notify:
     - Reload ssh
+- name: Configure nftables firewall
+  ansible.builtin.copy:
+    owner: root
+    group: root
+    src: nftables.conf
+    dest: /etc/nftables.conf
+    mode: "0755"
+    validate: /usr/sbin/nft -c -f %s
+  notify:
+    - Reload nftables
+- name: Ensure nftables is enabled and started
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started
