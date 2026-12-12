@@ -18,11 +18,13 @@ Everything on the server comes from this repo.
   ssh-keygen -t ed25519 -C "ansible@homelab" -f ~/.ssh/ansible_homelab
   ```
 
+- The vault password in `~/.config/homelab/vault-pass` (see [Secrets](#secrets)). Keep a copy in your password manager: without it, nobody can decrypt the secrets.
+
 ## Setting up a new server
 
 ### Step 1: bootstrap
 
-This creates the `ansible` user, installs its SSH key, gives it passwordless sudo, and installs `python3-apt` (Ansible's `apt` module needs it, also for `--check`).
+This creates the `ansible` user, installs its SSH key, gives it passwordless sudo, installs `python3-apt` (Ansible's `apt` module needs it, also for `--check`), and copies the vault password to the server.
 The `ansible` user doesn't exist yet, so this one run logs in as your existing sudo user with your personal key:
 
 ```bash
@@ -81,6 +83,23 @@ journalctl -u ansible-pull -n 50           # output of the last runs
 sudo systemctl start ansible-pull          # apply main right now
 ```
 
+## Secrets
+
+Passwords and tokens live in `group_vars/homelab/vault.yml`, encrypted with `ansible-vault`. The encrypted file is safe in this public repo; the password to decrypt it never is.
+
+- **On your PC**, `ansible.cfg` reads the password from `~/.config/homelab/vault-pass`.
+- **On the server**, `ansible-pull` runs as root and reads the same path in root's home. `bootstrap.yml` copies it there.
+- **In CI**, a dummy password is enough: lint and syntax-check never decrypt.
+
+```bash
+ansible-vault view group_vars/homelab/vault.yml   # read
+ansible-vault edit group_vars/homelab/vault.yml   # change or add a secret
+```
+
+Name each secret `vault_<name>`, and map it in `group_vars/homelab/vars.yml` to the name roles use (`<name>: "{{ vault_<name> }}"`). That way a search finds where a variable comes from without decrypting anything.
+
+The `vault-encrypted` pre-commit hook and a CI step reject a `vault.yml` that isn't encrypted.
+
 ## What gets configured
 
 ### `base` role
@@ -124,11 +143,13 @@ sudo -u homelab podman ps
 
 | File | What it is |
 | --- | --- |
-| `ansible.cfg` | Ansible settings: inventory path, SSH pipelining |
+| `ansible.cfg` | Ansible settings: inventory path, vault password file, SSH pipelining |
 | `inventory/hosts.yml` | The server and how to connect to it from your PC |
 | `inventory/local.yml` | The server applying the repo to itself (used by `ansible-pull`) |
+| `group_vars/homelab/vault.yml` | Secrets, encrypted (see [Secrets](#secrets)) |
+| `group_vars/homelab/vars.yml` | Maps secrets to the names roles use |
 | `requirements.yml` | Ansible collections this repo needs |
-| `bootstrap.yml` | One-time setup of the `ansible` user |
+| `bootstrap.yml` | One-time setup: the `ansible` user and the vault password |
 | `site.yml` | Main playbook: applies all roles to the server |
 | `roles/base/` | Packages, automatic updates, SSH hardening, firewall |
 | `roles/gitops/` | `ansible-pull` timer that applies `main` on the server |

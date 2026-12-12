@@ -29,6 +29,21 @@ jobs:
       - name: Install collections
         run: ansible-galaxy collection install -r requirements.yml
 
+      # The real password never leaves your PC and the server. Lint and
+      # syntax-check don't decrypt, they only need a password file to exist.
+      - name: Dummy vault password
+        run: |
+          echo dummy > "$RUNNER_TEMP/vault-pass"
+          echo "ANSIBLE_VAULT_PASSWORD_FILE=$RUNNER_TEMP/vault-pass" \
+            >> "$GITHUB_ENV"
+
+      - name: Vault files are encrypted
+        run: |
+          for f in group_vars/*/vault.yml; do
+            head -n1 "$f" | grep -q '^\$ANSIBLE_VAULT;' \
+              || { echo "::error file=$f::not encrypted"; exit 1; }
+          done
+
       - name: yamllint
         run: yamllint --strict .
 
