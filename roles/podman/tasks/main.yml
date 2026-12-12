@@ -33,6 +33,14 @@
   args:
     creates: "/var/lib/systemd/linger/{{ podman_user }}"
 
+# Linger starts the user's systemd in the background; roles after this one
+# talk to it right away, so wait until its bus socket exists.
+- name: Wait for the user's systemd
+  ansible.builtin.wait_for:
+    path: "/run/user/{{ podman_uid }}/bus"
+    timeout: 30
+  when: not ansible_check_mode
+
 # Root-owned: the container user can't edit its own units
 - name: Create the user's Quadlet directory
   ansible.builtin.file:
