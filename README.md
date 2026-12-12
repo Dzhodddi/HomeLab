@@ -102,6 +102,24 @@ ansible all -m command -a 'systemctl list-timers apt-daily*'
 - Installs Ansible on the server
 - Installs and enables the `ansible-pull` service and timer
 
+### `podman` role
+
+- Creates `homelab`, the user every container runs as: rootless, no password, no shell, no sudo, no SSH
+- Keeps its systemd running without a login (linger)
+- Creates its Quadlet folder `/etc/containers/systemd/users/<uid>/`, owned by root
+
+See its containers on the server:
+
+```bash
+sudo systemctl --user -M homelab@ list-units '*.service'
+sudo -u homelab podman ps
+```
+
+### `traefik` role
+
+- Runs Traefik as a Quadlet on 8080 (redirects to HTTPS) and 8443
+- Routes live in `/etc/traefik/dynamic`; each app's role adds its own
+
 ## Repo layout
 
 | File | What it is |

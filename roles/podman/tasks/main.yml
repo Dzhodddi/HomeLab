@@ -1,0 +1,43 @@
+---
+- name: Install Podman and acl (lets Ansible become an unprivileged user)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: [podman, acl]
+
+# A regular (not --system) user: useradd gives it a subuid/subgid range,
+# which rootless Podman needs to map users inside containers.
+- name: Create the container user
+  ansible.builtin.user:
+    name: "{{ podman_user }}"
+    comment: Rootless Podman containers
+    shell: /usr/sbin/nologin
+    password: "!"
+
+- name: Look up the container user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ podman_user }}"
+    # In --check the user isn't created yet
+    fail_key: "{{ not ansible_check_mode }}"
+
+- name: Remember the container user's UID
+  ansible.builtin.set_fact:
+    # A missing user (only possible in --check) comes back as null
+    podman_uid: >-
+      {{ (ansible_facts['getent_passwd'][podman_user]
+          or ['', 'check-mode'])[1] }}
+
+- name: Keep the user's systemd running without a login (linger)
+  ansible.builtin.command: loginctl enable-linger {{ podman_user }}
+  args:
+    creates: "/var/lib/systemd/linger/{{ podman_user }}"
+
+# Root-owned: the container user can't edit its own units
+- name: Create the user's Quadlet directory
+  ansible.builtin.file:
+    path: "/etc/containers/systemd/users/{{ podman_uid }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"

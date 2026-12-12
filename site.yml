@@ -6,4 +6,5 @@
   roles:
     - base
     - gitops
+    - podman  # before any role that runs containers
     - traefik

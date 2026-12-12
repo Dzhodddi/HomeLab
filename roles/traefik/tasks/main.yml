@@ -1,24 +1,4 @@
 ---
-- name: Look up the Traefik user
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ traefik_user }}"
-
-- name: Remember the Traefik user's UID
-  ansible.builtin.set_fact:
-    traefik_uid: "{{ ansible_facts['getent_passwd'][traefik_user][1] }}"
-
-- name: Install acl (lets Ansible become an unprivileged user)
-  ansible.builtin.apt:
-    update_cache: true
-    cache_valid_time: 86400  # 1 day
-    name: acl
-
-- name: Keep the user's systemd running without a login (linger)
-  ansible.builtin.command: loginctl enable-linger {{ traefik_user }}
-  args:
-    creates: "/var/lib/systemd/linger/{{ traefik_user }}"
-
 - name: Create Traefik dynamic config directory
   ansible.builtin.file:
     path: "{{ traefik_dynamic_dir }}"
@@ -27,18 +7,37 @@
     group: root
     mode: "0755"
 
-- name: Create Quadlet directory for the Traefik user
+# One-time move from dietpi to the container user (PR #6). Delete these
+# three tasks once the server has run this.
+- name: Check for Traefik Quadlets of the previous user
+  ansible.builtin.stat:
+    path: >-
+      /etc/containers/systemd/users/{{ traefik_previous_uid }}/traefik.container
+  register: traefik_previous
+
+- name: Stop the previous user's Traefik (frees ports 8080/8443)
+  ansible.builtin.systemd:
+    name: traefik.service
+    scope: user
+    state: stopped
+  become: true
+  become_user: "{{ traefik_previous_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ traefik_previous_uid }}"
+  when: traefik_previous.stat.exists
+
+- name: Remove the previous user's Traefik Quadlets
   ansible.builtin.file:
-    path: "/etc/containers/systemd/users/{{ traefik_uid }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    path: "/etc/containers/systemd/users/{{ traefik_previous_uid }}/{{ item }}"
+    state: absent
+  loop:
+    - traefik.container
+    - web-proxy.network
 
 - name: Install Traefik Quadlets
   ansible.builtin.template:
     src: "{{ item }}.j2"
-    dest: "/etc/containers/systemd/users/{{ traefik_uid }}/{{ item }}"
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item }}"
     owner: root
     group: root
     mode: "0644"
@@ -55,8 +54,8 @@
     state: started
     daemon_reload: true
   become: true
-  become_user: "{{ traefik_user }}"
+  become_user: "{{ podman_user }}"
   environment:
-    XDG_RUNTIME_DIR: "/run/user/{{ traefik_uid }}"
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
   # In --check the Quadlet files are not written, so the unit doesn't exist yet
   when: not (ansible_check_mode and traefik_quadlets is changed)

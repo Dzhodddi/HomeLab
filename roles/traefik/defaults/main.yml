@@ -1,7 +1,9 @@
 ---
-# Traefik runs rootless as the same user as the apps it routes to:
-# rootless Podman networks are per user, so it must share web-proxy with them.
-traefik_user: dietpi
+# Traefik runs as podman_user (podman role), like the apps it routes to:
+# rootless Podman networks are per user, so they must share web-proxy.
+# Where Traefik ran before PR #6; used only by the one-time move.
+traefik_previous_user: dietpi
+traefik_previous_uid: 1000
 traefik_image: docker.io/library/traefik:v3.5
 traefik_http_port: 8080
 traefik_https_port: 8443
