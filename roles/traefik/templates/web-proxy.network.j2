@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Shared network between Traefik and the apps behind it.
+# NetworkName keeps the existing name, so containers still started by
+# podman-compose (external network "web-proxy") stay on the same network.
+[Network]
+NetworkName={{ traefik_network }}

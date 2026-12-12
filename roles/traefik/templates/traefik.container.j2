@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Traefik reverse proxy
+
+[Container]
+Image={{ traefik_image }}
+ContainerName=traefik
+Network={{ traefik_network }}.network
+PublishPort={{ traefik_http_port }}:80/tcp
+PublishPort={{ traefik_https_port }}:443/tcp
+Volume={{ traefik_dynamic_dir }}:/etc/traefik/dynamic:ro
+NoNewPrivileges=true
+DropCapability=ALL
+AddCapability=NET_BIND_SERVICE
+Exec=--log.level=INFO \
+     --accesslog=true \
+     --api.dashboard=false \
+     --ping=true \
+     --entrypoints.web.address=:80 \
+     --entrypoints.web.http.redirections.entrypoint.to=:{{ traefik_https_port }} \
+     --entrypoints.web.http.redirections.entrypoint.scheme=https \
+     --entrypoints.websecure.address=:443 \
+     --entrypoints.metrics.address=:8082 \
+     --metrics.prometheus.entrypoint=metrics \
+     --providers.file.directory=/etc/traefik/dynamic \
+     --providers.file.watch=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

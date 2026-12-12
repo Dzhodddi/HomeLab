@@ -1,0 +1,12 @@
+---
+# Traefik runs rootless as the same user as the apps it routes to:
+# rootless Podman networks are per user, so it must share web-proxy with them.
+traefik_user: dietpi
+traefik_image: docker.io/library/traefik:v3.5
+traefik_http_port: 8080
+traefik_https_port: 8443
+traefik_network: web-proxy
+# Root-owned, read-only for the container: routes change only through Git
+traefik_dynamic_dir: /etc/traefik/dynamic
+# Old podman-compose project, retired by this role
+traefik_compose_file: /home/dietpi/home-lab/traefik/compose.yaml

@@ -1,0 +1,80 @@
+---
+- name: Look up the Traefik user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ traefik_user }}"
+
+- name: Remember the Traefik user's UID
+  ansible.builtin.set_fact:
+    traefik_uid: "{{ ansible_facts['getent_passwd'][traefik_user][1] }}"
+
+- name: Install acl (lets Ansible become an unprivileged user)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: acl
+
+- name: Keep the user's systemd running without a login (linger)
+  ansible.builtin.command: loginctl enable-linger {{ traefik_user }}
+  args:
+    creates: "/var/lib/systemd/linger/{{ traefik_user }}"
+
+- name: Create Traefik dynamic config directory
+  ansible.builtin.file:
+    path: "{{ traefik_dynamic_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Traefik routes
+  ansible.builtin.copy:
+    src: dynamic/
+    dest: "{{ traefik_dynamic_dir }}/"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create Quadlet directory for the Traefik user
+  ansible.builtin.file:
+    path: "/etc/containers/systemd/users/{{ traefik_uid }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Traefik Quadlets
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/containers/systemd/users/{{ traefik_uid }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - web-proxy.network
+    - traefik.container
+  register: traefik_quadlets
+  notify: Restart traefik
+
+# start-stacks.service runs `podman compose up --force-recreate` at boot
+# in every folder with a compose.yaml; it would take over the traefik
+# container again. Renaming keeps the old file as a backup.
+- name: Retire the old podman-compose Traefik project
+  ansible.builtin.command: >-
+    mv {{ traefik_compose_file }}
+    {{ traefik_compose_file }}.migrated-to-quadlet
+  args:
+    removes: "{{ traefik_compose_file }}"
+
+- name: Ensure Traefik is running
+  ansible.builtin.systemd:
+    name: traefik.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ traefik_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ traefik_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and traefik_quadlets is changed)

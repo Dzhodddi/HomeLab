@@ -1,0 +1,15 @@
+---
+http:
+  routers:
+    functions-router:
+      rule: "Path(`/functions`) || PathPrefix(`/functions/`)"
+      service: functions-service
+      entryPoints:
+        - websecure
+      tls: {}
+
+  services:
+    functions-service:
+      loadBalancer:
+        servers:
+          - url: "http://spring-functions:8080"

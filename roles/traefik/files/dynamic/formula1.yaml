@@ -1,0 +1,25 @@
+---
+http:
+  routers:
+    formula1-router:
+      rule: "Path(`/formula1`) || PathPrefix(`/formula1/`)"
+      service: formula1-service
+      entryPoints:
+        - websecure
+      middlewares:
+        - formula1-slash
+      tls: {}
+
+  # Tomcat redirects the bare context path to http://,
+  # which fails on the HTTPS port
+  middlewares:
+    formula1-slash:
+      redirectRegex:
+        regex: "^(https?://[^/]+/formula1)$"
+        replacement: "${1}/"
+
+  services:
+    formula1-service:
+      loadBalancer:
+        servers:
+          - url: "http://formula1-backend:8080"
