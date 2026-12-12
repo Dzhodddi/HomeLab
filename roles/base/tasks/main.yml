@@ -2,7 +2,7 @@
 - name: Install base packages
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 86400 # 1 day
+    cache_valid_time: 86400  # 1 day
     name: "{{ base_packages }}"
 - name: Configure periodic APT update and upgrade intervals
   ansible.builtin.copy:
