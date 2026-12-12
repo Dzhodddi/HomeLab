@@ -1,0 +1,15 @@
+---
+# {{ ansible_managed }}
+http:
+  routers:
+    grafana:
+      rule: "Path(`/grafana`) || PathPrefix(`/grafana/`)"
+      service: grafana
+      entryPoints: [websecure]
+      tls: {}
+
+  services:
+    grafana:
+      loadBalancer:
+        servers:
+          - url: "http://grafana:3000"

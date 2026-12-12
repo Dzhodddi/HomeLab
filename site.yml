@@ -8,3 +8,4 @@
     - gitops
     - podman  # before any role that runs containers
     - traefik
+    - grafana
