@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Shared network between Traefik and the apps behind it.
+# NetworkName pins the name: Podman would otherwise call it systemd-web-proxy.
+[Network]
+NetworkName={{ traefik_network }}
