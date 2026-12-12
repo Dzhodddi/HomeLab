@@ -1,0 +1,5 @@
+---
+# Every app container runs rootless as this user. It has no password,
+# no login shell and no sudo: a container escape lands in an account
+# that can't become root. Not in base_allow_users, so no SSH either.
+podman_user: homelab
