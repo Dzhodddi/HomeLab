@@ -27,14 +27,6 @@
     group: root
     mode: "0755"
 
-- name: Install Traefik routes
-  ansible.builtin.copy:
-    src: dynamic/
-    dest: "{{ traefik_dynamic_dir }}/"
-    owner: root
-    group: root
-    mode: "0644"
-
 - name: Create Quadlet directory for the Traefik user
   ansible.builtin.file:
     path: "/etc/containers/systemd/users/{{ traefik_uid }}"
@@ -55,16 +47,6 @@
     - traefik.container
   register: traefik_quadlets
   notify: Restart traefik
-
-# start-stacks.service runs `podman compose up --force-recreate` at boot
-# in every folder with a compose.yaml; it would take over the traefik
-# container again. Renaming keeps the old file as a backup.
-- name: Retire the old podman-compose Traefik project
-  ansible.builtin.command: >-
-    mv {{ traefik_compose_file }}
-    {{ traefik_compose_file }}.migrated-to-quadlet
-  args:
-    removes: "{{ traefik_compose_file }}"
 
 - name: Ensure Traefik is running
   ansible.builtin.systemd:
