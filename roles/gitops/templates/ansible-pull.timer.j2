@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Run ansible-pull every {{ gitops_interval }}
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec={{ gitops_interval }}
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target

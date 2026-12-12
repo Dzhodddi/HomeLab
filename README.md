@@ -63,7 +63,23 @@ ansible-playbook site.yml
 
 Run it again: it should finish with `changed=0`. That means the server already matches this repo.
 
-`site.yml` is the main playbook. Run it after every change to the repo.
+You only need to do this once by hand. The run installs the `gitops` role, and from then on the server applies `main` by itself (see below).
+
+## How changes reach the server
+
+The server runs `ansible-pull` every 15 minutes: it fetches `main` from GitHub and applies `site.yml` to itself. So:
+
+- **Merging a PR to `main` deploys it**, within about 15 minutes.
+- **Manual changes on the server are undone** on the next run. Change the repo instead.
+- The server only makes outgoing connections. Nothing from the internet needs to reach it.
+
+On the server:
+
+```bash
+systemctl list-timers ansible-pull.timer   # when the next run is
+journalctl -u ansible-pull -n 50           # output of the last runs
+sudo systemctl start ansible-pull          # apply main right now
+```
 
 ## What gets configured
 
@@ -72,6 +88,8 @@ Run it again: it should finish with `changed=0`. That means the server already m
 - Installs the packages listed in `roles/base/defaults/main.yml`
 - Turns on automatic security updates with `unattended-upgrades`
 - Unmasks and starts the `apt-daily` timers, which some images (such as DietPi) mask by default
+- SSH: key-only logins, no root, only `dietpi` and `ansible` from the LAN
+- Firewall: `nftables` rules from `roles/base/files/nftables.conf`
 
 Check the timers on the server:
 
@@ -79,13 +97,20 @@ Check the timers on the server:
 ansible all -m command -a 'systemctl list-timers apt-daily*'
 ```
 
+### `gitops` role
+
+- Installs Ansible on the server
+- Installs and enables the `ansible-pull` service and timer
+
 ## Repo layout
 
 | File | What it is |
 | --- | --- |
 | `ansible.cfg` | Ansible settings: inventory path, SSH pipelining |
-| `inventory/hosts.yml` | The server and how to connect to it |
+| `inventory/hosts.yml` | The server and how to connect to it from your PC |
+| `inventory/local.yml` | The server applying the repo to itself (used by `ansible-pull`) |
 | `requirements.yml` | Ansible collections this repo needs |
 | `bootstrap.yml` | One-time setup of the `ansible` user |
 | `site.yml` | Main playbook: applies all roles to the server |
-| `roles/base/` | Packages and automatic updates |
+| `roles/base/` | Packages, automatic updates, SSH hardening, firewall |
+| `roles/gitops/` | `ansible-pull` timer that applies `main` on the server |
