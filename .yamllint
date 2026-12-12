@@ -1,0 +1,6 @@
+---
+extends: default
+
+# Encrypted vault files are a single block of hex, not YAML documents
+ignore: |
+  group_vars/*/vault.yml

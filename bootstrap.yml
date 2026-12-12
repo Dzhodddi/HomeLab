@@ -27,3 +27,21 @@
         cache_valid_time: 86400  # 1 day
         name: "python3-apt"
       become: true
+    - name: Create the folder for the vault password
+      ansible.builtin.file:
+        path: /root/.config/homelab
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+    # ansible-pull needs it to decrypt group_vars/homelab/vault.yml
+    - name: Copy the vault password from your PC
+      ansible.builtin.copy:
+        content: "{{ lookup('file', '~/.config/homelab/vault-pass') }}\n"
+        dest: /root/.config/homelab/vault-pass
+        owner: root
+        group: root
+        mode: "0600"
+      become: true
+      no_log: true

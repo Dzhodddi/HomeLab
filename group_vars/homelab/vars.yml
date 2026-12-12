@@ -1,0 +1,4 @@
+---
+# Secrets live encrypted in vault.yml as vault_*. Map them here so a grep
+# for a variable shows where its value comes from without decrypting.
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
