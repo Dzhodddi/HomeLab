@@ -1,0 +1,6 @@
+title = "homelab gitleaks config"
+
+# Start from gitleaks' built-in rules; add repo-specific rules or
+# allowlists below only when needed.
+[extend]
+useDefault = true
