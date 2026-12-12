@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Apply {{ gitops_repo_url }} ({{ gitops_branch }}) with ansible-pull
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ansible-pull \
+    --url {{ gitops_repo_url }} \
+    --checkout {{ gitops_branch }} \
+    --directory {{ gitops_checkout_dir }} \
+    --clean \
+    --inventory {{ gitops_inventory }} \
+    {{ gitops_playbook }}

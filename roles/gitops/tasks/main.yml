@@ -1,0 +1,25 @@
+---
+- name: Install Ansible on the server
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: ansible
+- name: Install ansible-pull service and timer
+  ansible.builtin.template:
+    owner: root
+    group: root
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - ansible-pull.service
+    - ansible-pull.timer
+  register: gitops_units
+- name: Ensure ansible-pull timer is enabled and started
+  ansible.builtin.systemd:
+    name: ansible-pull.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  # In --check the unit files are not written yet, so systemd can't find them
+  when: not (ansible_check_mode and gitops_units is changed)

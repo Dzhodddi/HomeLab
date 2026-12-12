@@ -1,0 +1,8 @@
+---
+gitops_repo_url: https://github.com/Dzhodddi/HomeLab.git
+gitops_branch: main
+gitops_checkout_dir: /var/lib/ansible-pull
+gitops_inventory: inventory/local.yml
+gitops_playbook: site.yml
+# How often the server pulls main and applies it (systemd time span)
+gitops_interval: 15min

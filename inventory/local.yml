@@ -1,0 +1,7 @@
+---
+# Used by ansible-pull on the server itself: no SSH, run as the local root.
+homelab:
+  hosts:
+    localhost:
+      ansible_connection: local
+      ansible_python_interpreter: /usr/bin/python3
