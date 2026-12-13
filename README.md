@@ -168,6 +168,7 @@ sudo -u homelab podman ps
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
+- **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 
 ### `claude_code` role
 
