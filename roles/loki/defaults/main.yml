@@ -1,0 +1,6 @@
+---
+loki_image: docker.io/grafana/loki:3.7.11
+loki_alloy_image: docker.io/grafana/alloy:v1.22.0
+loki_retention: 720h  # 30 days
+loki_config_dir: /etc/loki
+loki_alloy_config_dir: /etc/alloy

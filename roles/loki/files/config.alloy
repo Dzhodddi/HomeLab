@@ -1,0 +1,36 @@
+// Ships Traefik's access log (one JSON object per request) to Loki.
+// Only the router is a label; everything else (IP, path, status, user
+// agent) is parsed at query time with `| json`, which keeps Loki small.
+
+local.file_match "traefik" {
+  path_targets = [{"__path__" = "/var/log/traefik/access.log", "job" = "traefik"}]
+}
+
+loki.source.file "traefik" {
+  targets    = local.file_match.traefik.targets
+  forward_to = [loki.process.traefik.receiver]
+}
+
+loki.process "traefik" {
+  stage.json {
+    expressions = {router = "RouterName", time = "StartUTC"}
+  }
+
+  stage.labels {
+    values = {router = ""}
+  }
+
+  // Use the request time, not the time Alloy read the line
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339Nano"
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

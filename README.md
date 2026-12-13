@@ -139,6 +139,8 @@ sudo -u homelab podman ps
 
 - Runs Traefik as a Quadlet on 8080 (redirects to HTTPS) and 8443
 - Routes live in `/etc/traefik/dynamic`; each app's role adds its own
+- systemd opens 8080/8443 (socket activation), so Traefik sees visitors' real IPs
+- Access log: `/var/log/traefik/access.log`, JSON, one line per request, rotated daily (7 days)
 
 ### `prometheus` role
 
@@ -153,10 +155,16 @@ sudo -u homelab podman ps
 - Bot token from the vault (`vault_telegram_bot_token`), chat ID in `group_vars/homelab/vars.yml`
 - It runs on the server, so it can't report the server itself being off or offline
 
+### `loki` role
+
+- Loki stores the Traefik access log for 30 days; Alloy ships it there
+- Neither has a port or a route: Grafana and Alloy talk to Loki on the internal network
+
 ### `grafana` role
 
 - Runs Grafana as a Quadlet at `https://<server>:8443/grafana/`; log in as `admin` with the vault password
-- Data source (Prometheus) comes from `roles/grafana/files/provisioning/`
+- Data sources (Prometheus, Loki) and dashboards come from `roles/grafana/files/provisioning/`
+- **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request
 
 ## Repo layout
 

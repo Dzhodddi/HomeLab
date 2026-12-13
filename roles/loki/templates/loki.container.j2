@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Loki log store
+
+[Container]
+Image={{ loki_image }}
+ContainerName=loki
+# Not published on the host and no Traefik route: Grafana and Alloy only
+Network={{ traefik_network }}.network
+Volume=loki-data.volume:/loki
+Volume={{ loki_config_dir }}:/etc/loki:ro
+NoNewPrivileges=true
+DropCapability=ALL
+Exec=-config.file=/etc/loki/loki.yml
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

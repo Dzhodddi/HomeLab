@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Grafana Alloy log shipper
+After=loki.service
+
+[Container]
+Image={{ loki_alloy_image }}
+ContainerName=alloy
+Network={{ traefik_network }}.network
+# Not the image's /var/lib/alloy: that belongs to its alloy user (0770), and
+# container root without capabilities can't enter it. Root here is
+# podman_user on the host, which also owns the Traefik log folder.
+Volume=alloy-data.volume:/data
+Volume={{ loki_alloy_config_dir }}:/etc/alloy:ro
+# Only Traefik's log folder, read-only
+Volume={{ traefik_log_dir }}:/var/log/traefik:ro
+NoNewPrivileges=true
+DropCapability=ALL
+Exec=run \
+     --server.http.listen-addr=0.0.0.0:12345 \
+     --storage.path=/data \
+     --disable-reporting \
+     /etc/alloy/config.alloy
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,11 @@
+---
+# Dashboards in json/ appear in the "Homelab" folder. Change them in Git:
+# edits in the UI can't be saved.
+apiVersion: 1
+providers:
+  - name: homelab
+    folder: Homelab
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
