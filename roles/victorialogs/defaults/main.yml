@@ -1,0 +1,5 @@
+---
+victorialogs_image: docker.io/victoriametrics/victoria-logs:v1.55.0
+victorialogs_retention: 30d
+victorialogs_alloy_image: docker.io/grafana/alloy:v1.22.0
+victorialogs_alloy_config_dir: /etc/alloy

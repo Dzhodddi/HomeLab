@@ -7,6 +7,32 @@
     group: root
     mode: "0755"
 
+# Owned by podman_user: root inside the rootless container is that user
+- name: Create Traefik log directory
+  ansible.builtin.file:
+    path: "{{ traefik_log_dir }}"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0750"
+
+- name: Install logrotate
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: logrotate
+
+# copytruncate: Traefik keeps its file open (append mode), so the file is
+# copied then emptied in place instead of being moved
+- name: Rotate the Traefik access log
+  ansible.builtin.template:
+    src: logrotate-traefik.j2
+    dest: /etc/logrotate.d/traefik
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/logrotate --debug %s
+
 - name: Install Traefik Quadlets
   ansible.builtin.template:
     src: "{{ item }}.j2"

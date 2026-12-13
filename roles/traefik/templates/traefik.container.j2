@@ -11,12 +11,14 @@ Image={{ traefik_image }}
 ContainerName=traefik
 Network={{ traefik_network }}.network
 Volume={{ traefik_dynamic_dir }}:/etc/traefik/dynamic:ro
+Volume={{ traefik_log_dir }}:/var/log/traefik
 NoNewPrivileges=true
 # No ports to bind: the sockets are opened by systemd
 DropCapability=ALL
 Exec=--log.level=INFO \
      --accesslog=true \
      --accesslog.format=json \
+     --accesslog.filepath=/var/log/traefik/access.log \
      --accesslog.fields.headers.defaultmode=drop \
      --accesslog.fields.headers.names.User-Agent=keep \
      --accesslog.fields.headers.names.Referer=keep \

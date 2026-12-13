@@ -1,0 +1,26 @@
+---
+- name: Restart victorialogs
+  ansible.builtin.systemd:
+    name: victorialogs.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and victorialogs_quadlets is changed)
+
+- name: Restart alloy
+  ansible.builtin.systemd:
+    name: alloy.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and victorialogs_quadlets is changed)

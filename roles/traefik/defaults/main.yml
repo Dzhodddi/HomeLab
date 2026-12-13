@@ -12,3 +12,5 @@ traefik_sockets:
 # Root-owned, read-only for the container: routes change only through Git.
 # Each app's role drops its own route file here; Traefik picks it up live.
 traefik_dynamic_dir: /etc/traefik/dynamic
+# Access log (JSON, one line per request), read by Alloy, rotated daily
+traefik_log_dir: /var/log/traefik

@@ -10,4 +10,5 @@
     - traefik
     - prometheus
     - alertmanager
+    - victorialogs
     - grafana

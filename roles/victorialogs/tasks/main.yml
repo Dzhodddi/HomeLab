@@ -1,0 +1,50 @@
+---
+- name: Create Alloy config directory
+  ansible.builtin.file:
+    path: "{{ victorialogs_alloy_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Alloy config
+  ansible.builtin.copy:
+    src: config.alloy
+    dest: "{{ victorialogs_alloy_config_dir }}/config.alloy"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Install VictoriaLogs and Alloy Quadlets
+  ansible.builtin.template:
+    src: "{{ item.file }}.j2"
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item.file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {file: victorialogs-data.volume}
+    - {file: victorialogs.container}
+    - {file: alloy-data.volume}
+    - {file: alloy.container}
+  loop_control:
+    label: "{{ item.file }}"
+  register: victorialogs_quadlets
+  notify:
+    - Restart victorialogs
+    - Restart alloy
+
+- name: Ensure VictoriaLogs and Alloy are running
+  ansible.builtin.systemd:
+    name: "{{ item }}.service"
+    scope: user
+    state: started
+    daemon_reload: true
+  loop: [victorialogs, alloy]
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the units don't exist yet
+  when: not (ansible_check_mode and victorialogs_quadlets is changed)
