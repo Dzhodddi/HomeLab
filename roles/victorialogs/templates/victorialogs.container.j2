@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+[Unit]
+Description=VictoriaLogs log store
+
+[Container]
+Image={{ victorialogs_image }}
+ContainerName=victorialogs
+# Not published on the host and no Traefik route: Grafana and Alloy only
+Network={{ traefik_network }}.network
+Volume=victorialogs-data.volume:/vlogs
+NoNewPrivileges=true
+DropCapability=ALL
+Exec=-storageDataPath=/vlogs \
+     -retentionPeriod={{ victorialogs_retention }} \
+     -httpListenAddr=:9428
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

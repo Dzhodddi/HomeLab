@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+{{ traefik_log_dir }}/access.log {
+    su {{ podman_user }} {{ podman_user }}
+    daily
+    maxsize 100M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
