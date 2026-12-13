@@ -1,0 +1,57 @@
+---
+# Mounted as a file the container reads (bot_token_file), owned by the
+# image's user (nobody, 65534). Not in alertmanager.yml, which is
+# world-readable on the host.
+- name: Store the Telegram bot token as a Podman secret
+  containers.podman.podman_secret:
+    name: telegram-bot-token
+    data: "{{ telegram_bot_token }}"
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  no_log: true
+  notify: Restart alertmanager
+
+- name: Create Alertmanager config directory
+  ansible.builtin.file:
+    path: "{{ alertmanager_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Alertmanager config
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ alertmanager_config_dir }}/alertmanager.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alertmanager
+
+- name: Install Alertmanager Quadlets
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - alertmanager-data.volume
+    - alertmanager.container
+  register: alertmanager_quadlets
+  notify: Restart alertmanager
+
+- name: Ensure Alertmanager is running
+  ansible.builtin.systemd:
+    name: alertmanager.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and alertmanager_quadlets is changed)

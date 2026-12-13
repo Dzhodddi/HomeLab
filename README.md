@@ -145,6 +145,13 @@ sudo -u homelab podman ps
 - Installs `prometheus-node-exporter` on the host: CPU, RAM, disk, network and battery
 - Runs Prometheus as a Quadlet: scrapes itself, node-exporter and Traefik every 30s, keeps 30 days
 - No port and no route: only Grafana queries it
+- Alert rules in `roles/prometheus/files/rules/`: target down, on battery, battery low, CPU, RAM, disk, temperature, Traefik 5xx
+
+### `alertmanager` role
+
+- Runs Alertmanager as a Quadlet and sends alerts (and when they resolve) to Telegram
+- Bot token from the vault (`vault_telegram_bot_token`), chat ID in `group_vars/homelab/vars.yml`
+- It runs on the server, so it can't report the server itself being off or offline
 
 ### `grafana` role
 

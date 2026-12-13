@@ -1,0 +1,13 @@
+---
+- name: Restart alertmanager
+  ansible.builtin.systemd:
+    name: alertmanager.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and alertmanager_quadlets is changed)

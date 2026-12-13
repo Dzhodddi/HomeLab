@@ -1,0 +1,16 @@
+---
+groups:
+  - name: traefik
+    rules:
+      - alert: TraefikHighErrorRate
+        expr: >-
+          sum by (service)
+          (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+          / sum by (service) (rate(traefik_service_requests_total[5m]))
+          * 100 > 5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            {{ $labels.service }}: {{ $value | humanize }}% of requests
+            fail (5xx)
