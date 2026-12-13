@@ -18,8 +18,9 @@
 
 - name: Look up the viewer account
   ansible.builtin.uri:
+    # search, not lookup: only search returns the user's role
     url: >-
-      {{ grafana_api_url }}/org/users/lookup?query={{ grafana_viewer_login }}
+      {{ grafana_api_url }}/org/users/search?query={{ grafana_viewer_login }}
     url_username: admin
     url_password: "{{ grafana_admin_password }}"
     force_basic_auth: true
@@ -32,7 +33,7 @@
   ansible.builtin.set_fact:
     # The lookup matches substrings, so pick the exact login
     grafana_viewer: >-
-      {{ grafana_viewer_lookup.json
+      {{ grafana_viewer_lookup.json.orgUsers
          | selectattr('login', 'equalto', grafana_viewer_login) | first
          | default({}) }}
 
