@@ -13,9 +13,40 @@
     "from": "now-24h",
     "to": "now"
   },
-  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in VictoriaLogs.",
+  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in VictoriaLogs. 'Traffic from' defaults to Internet, hiding the home network.",
   "templating": {
     "list": [
+      {
+        "type": "custom",
+        "name": "from",
+        "label": "Traffic from",
+        "description": "Internet hides your own browsing from the home network (192.168.8.x)",
+        "query": "Internet : internet, Home LAN : lan",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "text": "Internet",
+          "value": "internet"
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": false
+          },
+          {
+            "text": "Internet",
+            "value": "internet",
+            "selected": true
+          },
+          {
+            "text": "Home LAN",
+            "value": "lan",
+            "selected": false
+          }
+        ]
+      },
       {
         "type": "textbox",
         "name": "ip",
@@ -57,7 +88,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats count() requests",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats count() requests",
           "queryType": "stats"
         }
       ],
@@ -110,7 +141,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats count_uniq(ClientHost) visitors",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats count_uniq(ClientHost) visitors",
           "queryType": "stats"
         }
       ],
@@ -163,7 +194,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" DownstreamStatus:>=400 | stats count() errors",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" DownstreamStatus:>=400 | stats count() errors",
           "queryType": "stats"
         }
       ],
@@ -220,7 +251,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats quantile(0.5, Duration) p50",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats quantile(0.5, Duration) p50",
           "queryType": "stats"
         }
       ],
@@ -273,7 +304,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (DownstreamStatus) count() requests",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats by (DownstreamStatus) count() requests",
           "queryType": "statsRange",
           "legendFormat": "{{DownstreamStatus}}"
         }
@@ -321,7 +352,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (ClientHost) count() requests | sort by (requests desc) | limit 25",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats by (ClientHost) count() requests | sort by (requests desc) | limit 25",
           "queryType": "stats"
         }
       ],
@@ -391,7 +422,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (RequestPath) count() requests | sort by (requests desc) | limit 25",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats by (RequestPath) count() requests | sort by (requests desc) | limit 25",
           "queryType": "stats"
         }
       ],
@@ -461,7 +492,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" DownstreamStatus:404 | stats by (RequestPath, ClientHost) count() requests | sort by (requests desc) | limit 25",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" DownstreamStatus:404 | stats by (RequestPath, ClientHost) count() requests | sort by (requests desc) | limit 25",
           "queryType": "stats"
         }
       ],
@@ -531,7 +562,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (\"request_User-Agent\") count() requests | sort by (requests desc) | limit 25",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | stats by (\"request_User-Agent\") count() requests | sort by (requests desc) | limit 25",
           "queryType": "stats"
         }
       ],
@@ -601,7 +632,7 @@
             "type": "victoriametrics-logs-datasource",
             "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | format \"<ClientHost>  <RequestMethod> <RequestPath>  → <DownstreamStatus>  (<RouterName>)  <request_User-Agent>\" as _msg",
+          "expr": "{job=\"traefik\"} source:~\"$from\" ClientHost:~\"$ip\" | format \"<ClientHost>  <RequestMethod> <RequestPath>  → <DownstreamStatus>  (<RouterName>)  <request_User-Agent>\" as _msg",
           "queryType": "instant",
           "maxLines": 500
         }
