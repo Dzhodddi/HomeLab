@@ -1,0 +1,110 @@
+---
+# Users live in Grafana's database, not in provisioning files, so create the
+# read-only account through the HTTP API (via Traefik, as Grafana has no port).
+
+# Apply a pending restart first, so the checks below talk to the new Grafana
+- name: Apply pending Grafana restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the Grafana API
+  ansible.builtin.uri:
+    url: "{{ grafana_api_url }}/health"
+    validate_certs: false
+  register: grafana_health
+  until: grafana_health.status == 200
+  retries: 30
+  delay: 5
+  check_mode: false  # Read-only
+
+- name: Look up the viewer account
+  ansible.builtin.uri:
+    url: >-
+      {{ grafana_api_url }}/org/users/lookup?query={{ grafana_viewer_login }}
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: grafana_viewer_lookup
+  check_mode: false  # Read-only
+  no_log: true
+
+- name: Remember the viewer account
+  ansible.builtin.set_fact:
+    # The lookup matches substrings, so pick the exact login
+    grafana_viewer: >-
+      {{ grafana_viewer_lookup.json
+         | selectattr('login', 'equalto', grafana_viewer_login) | first
+         | default({}) }}
+
+- name: Create the viewer account
+  ansible.builtin.uri:
+    url: "{{ grafana_api_url }}/admin/users"
+    method: POST
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    body_format: json
+    body:
+      name: "{{ grafana_viewer_name }}"
+      login: "{{ grafana_viewer_login }}"
+      password: "{{ grafana_viewer_password }}"
+  register: grafana_viewer_created
+  changed_when: true
+  when: grafana_viewer.userId is not defined
+  no_log: true
+
+- name: Remember the viewer account's ID
+  ansible.builtin.set_fact:
+    # In --check the account isn't created, so there is no ID yet
+    grafana_viewer_id: >-
+      {{ grafana_viewer.userId
+         | default((grafana_viewer_created.json | default({})).id)
+         | default('check-mode') }}
+
+- name: Make the viewer account read-only
+  ansible.builtin.uri:
+    url: "{{ grafana_api_url }}/org/users/{{ grafana_viewer_id }}"
+    method: PATCH
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    body_format: json
+    body:
+      role: Viewer
+  changed_when: true
+  when: grafana_viewer.role | default('') != 'Viewer'
+  no_log: true
+
+# Anyone logged in can change their own password. With a shared account,
+# one friend could lock out the rest, so put the vault password back.
+- name: Check the viewer password
+  ansible.builtin.uri:
+    url: "{{ grafana_api_url }}/user"
+    url_username: "{{ grafana_viewer_login }}"
+    url_password: "{{ grafana_viewer_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200, 401]
+  register: grafana_viewer_login_check
+  check_mode: false  # Read-only
+  when: grafana_viewer.userId is defined
+  no_log: true
+
+- name: Reset the viewer password
+  ansible.builtin.uri:
+    url: "{{ grafana_api_url }}/admin/users/{{ grafana_viewer_id }}/password"
+    method: PUT
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    body_format: json
+    body:
+      password: "{{ grafana_viewer_password }}"
+  changed_when: true
+  when:
+    - grafana_viewer.userId is defined
+    - grafana_viewer_login_check.status == 401
+  no_log: true
