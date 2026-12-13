@@ -1,34 +1,22 @@
 ---
-- name: Create Loki and Alloy config directories
+- name: Create Alloy config directory
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ victorialogs_alloy_config_dir }}"
     state: directory
     owner: root
     group: root
     mode: "0755"
-  loop:
-    - "{{ loki_config_dir }}"
-    - "{{ loki_alloy_config_dir }}"
-
-- name: Install Loki config
-  ansible.builtin.template:
-    src: loki.yml.j2
-    dest: "{{ loki_config_dir }}/loki.yml"
-    owner: root
-    group: root
-    mode: "0644"
-  notify: Restart loki
 
 - name: Install Alloy config
   ansible.builtin.copy:
     src: config.alloy
-    dest: "{{ loki_alloy_config_dir }}/config.alloy"
+    dest: "{{ victorialogs_alloy_config_dir }}/config.alloy"
     owner: root
     group: root
     mode: "0644"
   notify: Restart alloy
 
-- name: Install Loki and Alloy Quadlets
+- name: Install VictoriaLogs and Alloy Quadlets
   ansible.builtin.template:
     src: "{{ item.file }}.j2"
     dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item.file }}"
@@ -36,27 +24,27 @@
     group: root
     mode: "0644"
   loop:
-    - {file: loki-data.volume}
-    - {file: loki.container}
+    - {file: victorialogs-data.volume}
+    - {file: victorialogs.container}
     - {file: alloy-data.volume}
     - {file: alloy.container}
   loop_control:
     label: "{{ item.file }}"
-  register: loki_quadlets
+  register: victorialogs_quadlets
   notify:
-    - Restart loki
+    - Restart victorialogs
     - Restart alloy
 
-- name: Ensure Loki and Alloy are running
+- name: Ensure VictoriaLogs and Alloy are running
   ansible.builtin.systemd:
     name: "{{ item }}.service"
     scope: user
     state: started
     daemon_reload: true
-  loop: [loki, alloy]
+  loop: [victorialogs, alloy]
   become: true
   become_user: "{{ podman_user }}"
   environment:
     XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
   # In --check the Quadlet files are not written, so the units don't exist yet
-  when: not (ansible_check_mode and loki_quadlets is changed)
+  when: not (ansible_check_mode and victorialogs_quadlets is changed)

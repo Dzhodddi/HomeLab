@@ -1,17 +1,18 @@
 # {{ ansible_managed }}
 [Unit]
-Description=Loki log store
+Description=VictoriaLogs log store
 
 [Container]
-Image={{ loki_image }}
-ContainerName=loki
+Image={{ victorialogs_image }}
+ContainerName=victorialogs
 # Not published on the host and no Traefik route: Grafana and Alloy only
 Network={{ traefik_network }}.network
-Volume=loki-data.volume:/loki
-Volume={{ loki_config_dir }}:/etc/loki:ro
+Volume=victorialogs-data.volume:/vlogs
 NoNewPrivileges=true
 DropCapability=ALL
-Exec=-config.file=/etc/loki/loki.yml
+Exec=-storageDataPath=/vlogs \
+     -retentionPeriod={{ victorialogs_retention }} \
+     -httpListenAddr=:9428
 
 [Service]
 Restart=always

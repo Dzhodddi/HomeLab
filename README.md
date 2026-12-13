@@ -155,15 +155,17 @@ sudo -u homelab podman ps
 - Bot token from the vault (`vault_telegram_bot_token`), chat ID in `group_vars/homelab/vars.yml`
 - It runs on the server, so it can't report the server itself being off or offline
 
-### `loki` role
+### `victorialogs` role
 
-- Loki stores the Traefik access log for 30 days; Alloy ships it there
-- Neither has a port or a route: Grafana and Alloy talk to Loki on the internal network
+- VictoriaLogs stores the Traefik access log for 30 days; Alloy ships it there
+- Every JSON field of a request (IP, path, status, user agent, …) is a searchable field
+- Neither has a port or a route: Grafana and Alloy talk to VictoriaLogs on the internal network
 
 ### `grafana` role
 
 - Runs Grafana as a Quadlet at `https://<server>:8443/grafana/`; log in as `admin` with the vault password
-- Data sources (Prometheus, Loki) and dashboards come from `roles/grafana/files/provisioning/`
+- Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
+- Plugins in `grafana_plugins` (pinned) are installed at start
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request
 
 ## Repo layout

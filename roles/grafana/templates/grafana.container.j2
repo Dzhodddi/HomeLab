@@ -12,6 +12,7 @@ Volume={{ grafana_provisioning_dir }}:/etc/grafana/provisioning:ro
 Secret=grafana-admin-password,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Environment=GF_SERVER_ROOT_URL={{ grafana_root_url }}
 Environment=GF_SERVER_SERVE_FROM_SUB_PATH=true
+Environment=GF_PLUGINS_PREINSTALL_SYNC={{ grafana_plugins | join(',') }}
 Environment=GF_USERS_ALLOW_SIGN_UP=false
 Environment=GF_AUTH_ANONYMOUS_ENABLED=false
 Environment=GF_ANALYTICS_REPORTING_ENABLED=false

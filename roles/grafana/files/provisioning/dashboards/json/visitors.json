@@ -13,7 +13,7 @@
     "from": "now-24h",
     "to": "now"
   },
-  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in Loki.",
+  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in VictoriaLogs.",
   "templating": {
     "list": [
       {
@@ -41,8 +41,8 @@
       "type": "stat",
       "title": "Requests",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 4,
@@ -54,11 +54,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "sum(count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__range]))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats count() requests",
+          "queryType": "stats"
         }
       ],
       "options": {
@@ -94,8 +94,8 @@
       "type": "stat",
       "title": "Unique visitors (IPs)",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 4,
@@ -107,11 +107,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "count(sum by (ClientHost) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__range])))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats count_uniq(ClientHost) visitors",
+          "queryType": "stats"
         }
       ],
       "options": {
@@ -147,8 +147,8 @@
       "type": "stat",
       "title": "Errors (4xx + 5xx)",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 4,
@@ -160,11 +160,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "sum(count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" | DownstreamStatus >= 400 [$__range]))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" DownstreamStatus:>=400 | stats count() errors",
+          "queryType": "stats"
         }
       ],
       "options": {
@@ -204,8 +204,8 @@
       "type": "stat",
       "title": "Median response time",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 4,
@@ -217,11 +217,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "quantile_over_time(0.5, {job=\"traefik\"} | json | ClientHost=~\"$ip\" | unwrap Duration [$__range]) by ()",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats quantile(0.5, Duration) p50",
+          "queryType": "stats"
         }
       ],
       "options": {
@@ -257,8 +257,8 @@
       "type": "timeseries",
       "title": "Requests by status",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 8,
@@ -270,11 +270,12 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "legendFormat": "{{DownstreamStatus}}",
-          "expr": "sum by (DownstreamStatus) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__auto]))"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (DownstreamStatus) count() requests",
+          "queryType": "statsRange",
+          "legendFormat": "{{DownstreamStatus}}"
         }
       ],
       "options": {
@@ -304,8 +305,8 @@
       "type": "table",
       "title": "Who: top visitors",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 10,
@@ -317,11 +318,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "topk(25, sum by (ClientHost) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__range])))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (ClientHost) count() requests | sort by (requests desc) | limit 25",
+          "queryType": "stats"
         }
       ],
       "transformations": [
@@ -332,15 +333,19 @@
           }
         },
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "labels": true
+              "__name__": true
             },
             "renameByName": {
-              "Value #A": "Requests",
-              "Value": "Requests"
+              "Value": "Requests",
+              "requests": "Requests"
             }
           }
         },
@@ -370,8 +375,8 @@
       "type": "table",
       "title": "Where: top paths",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 10,
@@ -383,11 +388,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "topk(25, sum by (RequestPath) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__range])))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (RequestPath) count() requests | sort by (requests desc) | limit 25",
+          "queryType": "stats"
         }
       ],
       "transformations": [
@@ -398,15 +403,19 @@
           }
         },
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "labels": true
+              "__name__": true
             },
             "renameByName": {
-              "Value #A": "Requests",
-              "Value": "Requests"
+              "Value": "Requests",
+              "requests": "Requests"
             }
           }
         },
@@ -436,8 +445,8 @@
       "type": "table",
       "title": "Not found (404): scanners and typos",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 10,
@@ -449,11 +458,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "topk(25, sum by (RequestPath, ClientHost) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" | DownstreamStatus = 404 [$__range])))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" DownstreamStatus:404 | stats by (RequestPath, ClientHost) count() requests | sort by (requests desc) | limit 25",
+          "queryType": "stats"
         }
       ],
       "transformations": [
@@ -464,15 +473,19 @@
           }
         },
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "labels": true
+              "__name__": true
             },
             "renameByName": {
-              "Value #A": "Requests",
-              "Value": "Requests"
+              "Value": "Requests",
+              "requests": "Requests"
             }
           }
         },
@@ -502,8 +515,8 @@
       "type": "table",
       "title": "With what: top user agents",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 10,
@@ -515,11 +528,11 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "topk(25, sum by (request_User_Agent) (count_over_time({job=\"traefik\"} | json | ClientHost=~\"$ip\" [$__range])))",
-          "queryType": "instant"
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | stats by (\"request_User-Agent\") count() requests | sort by (requests desc) | limit 25",
+          "queryType": "stats"
         }
       ],
       "transformations": [
@@ -530,15 +543,19 @@
           }
         },
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "labels": true
+              "__name__": true
             },
             "renameByName": {
-              "Value #A": "Requests",
-              "Value": "Requests"
+              "Value": "Requests",
+              "requests": "Requests"
             }
           }
         },
@@ -568,8 +585,8 @@
       "type": "logs",
       "title": "Requests",
       "datasource": {
-        "type": "loki",
-        "uid": "loki"
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
       },
       "gridPos": {
         "h": 14,
@@ -581,10 +598,12 @@
         {
           "refId": "A",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
           },
-          "expr": "{job=\"traefik\"} | json | ClientHost=~\"$ip\" | line_format \"{{.ClientHost}}  {{.RequestMethod}} {{.RequestPath}}  → {{.DownstreamStatus}}  ({{.RouterName}})  {{.request_User_Agent}}\""
+          "expr": "{job=\"traefik\"} ClientHost:~\"$ip\" | format \"<ClientHost>  <RequestMethod> <RequestPath>  → <DownstreamStatus>  (<RouterName>)  <request_User-Agent>\" as _msg",
+          "queryType": "instant",
+          "maxLines": 500
         }
       ],
       "options": {

@@ -34,9 +34,9 @@ scrape_configs:
     static_configs:
       - targets: [alertmanager:9093]
 
-  - job_name: loki
+  - job_name: victorialogs
     static_configs:
-      - targets: [loki:3100]
+      - targets: [victorialogs:9428]
 
   - job_name: alloy
     static_configs:

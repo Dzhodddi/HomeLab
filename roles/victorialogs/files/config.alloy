@@ -1,6 +1,5 @@
-// Ships Traefik's access log (one JSON object per request) to Loki.
-// Only the router is a label; everything else (IP, path, status, user
-// agent) is parsed at query time with `| json`, which keeps Loki small.
+// Ships Traefik's access log (one JSON object per request) to VictoriaLogs
+// through its Loki-compatible push API.
 
 local.file_match "traefik" {
   path_targets = [{"__path__" = "/var/log/traefik/access.log", "job" = "traefik"}]
@@ -31,6 +30,6 @@ loki.process "traefik" {
 
 loki.write "local" {
   endpoint {
-    url = "http://loki:3100/loki/api/v1/push"
+    url = "http://victorialogs:9428/insert/loki/api/v1/push"
   }
 }
