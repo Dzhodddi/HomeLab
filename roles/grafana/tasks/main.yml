@@ -12,6 +12,24 @@
   no_log: true
   notify: Restart grafana
 
+- name: Create Grafana provisioning directories
+  ansible.builtin.file:
+    path: "{{ grafana_provisioning_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: ["", datasources]
+
+- name: Install Grafana data sources
+  ansible.builtin.copy:
+    src: provisioning/datasources/
+    dest: "{{ grafana_provisioning_dir }}/datasources/"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart grafana
+
 - name: Install Grafana Quadlets
   ansible.builtin.template:
     src: "{{ item }}.j2"

@@ -1,0 +1,6 @@
+---
+prometheus_image: docker.io/prom/prometheus:v3.15.0
+prometheus_retention: 30d
+prometheus_scrape_interval: 30s
+# Root-owned, mounted read-only: config changes only through Git
+prometheus_config_dir: /etc/prometheus

@@ -140,6 +140,17 @@ sudo -u homelab podman ps
 - Runs Traefik as a Quadlet on 8080 (redirects to HTTPS) and 8443
 - Routes live in `/etc/traefik/dynamic`; each app's role adds its own
 
+### `prometheus` role
+
+- Installs `prometheus-node-exporter` on the host: CPU, RAM, disk, network and battery
+- Runs Prometheus as a Quadlet: scrapes itself, node-exporter and Traefik every 30s, keeps 30 days
+- No port and no route: only Grafana queries it
+
+### `grafana` role
+
+- Runs Grafana as a Quadlet at `https://<server>:8443/grafana/`; log in as `admin` with the vault password
+- Data source (Prometheus) comes from `roles/grafana/files/provisioning/`
+
 ## Repo layout
 
 | File | What it is |
