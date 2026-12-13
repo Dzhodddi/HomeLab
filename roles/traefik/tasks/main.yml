@@ -7,33 +7,6 @@
     group: root
     mode: "0755"
 
-# One-time move from dietpi to the container user (PR #6). Delete these
-# three tasks once the server has run this.
-- name: Check for Traefik Quadlets of the previous user
-  ansible.builtin.stat:
-    path: >-
-      /etc/containers/systemd/users/{{ traefik_previous_uid }}/traefik.container
-  register: traefik_previous
-
-- name: Stop the previous user's Traefik (frees ports 8080/8443)
-  ansible.builtin.systemd:
-    name: traefik.service
-    scope: user
-    state: stopped
-  become: true
-  become_user: "{{ traefik_previous_user }}"
-  environment:
-    XDG_RUNTIME_DIR: "/run/user/{{ traefik_previous_uid }}"
-  when: traefik_previous.stat.exists
-
-- name: Remove the previous user's Traefik Quadlets
-  ansible.builtin.file:
-    path: "/etc/containers/systemd/users/{{ traefik_previous_uid }}/{{ item }}"
-    state: absent
-  loop:
-    - traefik.container
-    - web-proxy.network
-
 - name: Install Traefik Quadlets
   ansible.builtin.template:
     src: "{{ item }}.j2"
@@ -46,6 +19,50 @@
     - traefik.container
   register: traefik_quadlets
   notify: Restart traefik
+
+# In /etc/systemd/user so they're root-owned; only homelab enables them
+- name: Install Traefik socket units
+  ansible.builtin.template:
+    src: traefik.socket.j2
+    dest: "/etc/systemd/user/traefik-{{ item.name }}.socket"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ traefik_sockets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: traefik_socket_units
+  notify: Restart traefik
+
+# Before the sockets existed, Traefik's own port forwarding held 8080/8443.
+# Stop it so the sockets can take the ports; it starts again below.
+- name: Stop Traefik so the sockets can take its ports
+  ansible.builtin.systemd:
+    name: traefik.service
+    scope: user
+    state: stopped
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  when: traefik_socket_units is changed and not ansible_check_mode
+
+- name: Ensure Traefik sockets are listening
+  ansible.builtin.systemd:
+    name: "traefik-{{ item.name }}.socket"
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ traefik_sockets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the socket units are not written, so they don't exist yet
+  when: not (ansible_check_mode and traefik_socket_units is changed)
 
 - name: Ensure Traefik is running
   ansible.builtin.systemd:
