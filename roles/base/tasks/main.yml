@@ -60,3 +60,33 @@
     name: nftables
     enabled: true
     state: started
+# The server is a laptop: by default closing the lid suspends it, which
+# takes every service offline until someone opens the lid again.
+- name: Create logind drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+- name: Ignore the lid switch
+  ansible.builtin.copy:
+    owner: root
+    group: root
+    src: logind-no-suspend.conf
+    dest: /etc/systemd/logind.conf.d/10-no-suspend.conf
+    mode: "0644"
+  notify:
+    - Reload logind
+# Backup for anything else that asks to sleep (power key, idle, a desktop
+# tool): a masked target can't be started, so the request fails.
+- name: Disable suspend and hibernation
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    masked: true
+  loop:
+    - sleep.target
+    - suspend.target
+    - hibernate.target
+    - hybrid-sleep.target
+    - suspend-then-hibernate.target

@@ -7,3 +7,8 @@
   ansible.builtin.service:
     name: nftables
     state: reloaded
+# logind re-reads its config on reload; sessions stay as they are
+- name: Reload logind
+  ansible.builtin.service:
+    name: systemd-logind
+    state: reloaded

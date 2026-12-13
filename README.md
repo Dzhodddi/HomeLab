@@ -109,6 +109,7 @@ The `vault-encrypted` pre-commit hook and a CI step reject a `vault.yml` that is
 - Unmasks and starts the `apt-daily` timers, which some images (such as DietPi) mask by default
 - SSH: key-only logins, no root, only `dietpi` and `ansible` from the LAN
 - Firewall: `nftables` rules from `roles/base/files/nftables.conf`
+- Never sleeps: closing the laptop lid does nothing, and suspend and hibernation are masked
 
 Check the timers on the server:
 
