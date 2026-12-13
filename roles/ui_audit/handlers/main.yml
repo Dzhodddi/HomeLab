@@ -1,7 +1,7 @@
 ---
 # In the background: the first build pulls about 2 GB, and ansible-pull
 # shouldn't wait for it. Follow it with
-# journalctl --user -M uiaudit@ -u ui-audit-build
+# sudo journalctl _SYSTEMD_USER_UNIT=ui-audit-build.service
 - name: Rebuild the ui-audit image
   ansible.builtin.systemd:
     name: ui-audit-build.service

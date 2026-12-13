@@ -207,8 +207,8 @@ Every night, a container with Claude Code, Playwright and `glab` checks the Fido
 
 ```bash
 sudo systemctl --user -M uiaudit@ start ui-audit       # one run now
-sudo journalctl --user -M uiaudit@ -u ui-audit -f      # watch it
-sudo journalctl --user -M uiaudit@ -u ui-audit-build   # image build
+sudo journalctl _SYSTEMD_USER_UNIT=ui-audit.service -f       # watch it
+sudo journalctl _SYSTEMD_USER_UNIT=ui-audit-build.service  # image build
 ```
 
 ## Repo layout
