@@ -1,5 +1,6 @@
-// Ships Traefik's access log (one JSON object per request) to VictoriaLogs
-// through its Loki-compatible push API.
+// Ships Traefik's access log (one JSON object per request) to VictoriaLogs.
+// The loki.* components speak Loki's push protocol, which VictoriaLogs
+// accepts; VictoriaLogs turns every JSON field into its own field.
 
 local.file_match "traefik" {
   path_targets = [{"__path__" = "/var/log/traefik/access.log", "job" = "traefik"}]
@@ -12,11 +13,7 @@ loki.source.file "traefik" {
 
 loki.process "traefik" {
   stage.json {
-    expressions = {router = "RouterName", time = "StartUTC"}
-  }
-
-  stage.labels {
-    values = {router = ""}
+    expressions = {time = "StartUTC", client = "ClientHost"}
   }
 
   // Use the request time, not the time Alloy read the line
@@ -25,10 +22,22 @@ loki.process "traefik" {
     format = "RFC3339Nano"
   }
 
-  forward_to = [loki.write.local.receiver]
+  // source=lan for the home network (the LAN in roles/base/files/
+  // nftables.conf) and the server itself, source=internet for everyone
+  // else. The Visitors dashboard hides lan by default.
+  stage.template {
+    source   = "source"
+    template = `{{ if or (hasPrefix "192.168.8." .client) (hasPrefix "127." .client) (eq .client "::1") }}lan{{ else }}internet{{ end }}`
+  }
+
+  stage.labels {
+    values = {source = ""}
+  }
+
+  forward_to = [loki.write.victorialogs.receiver]
 }
 
-loki.write "local" {
+loki.write "victorialogs" {
   endpoint {
     url = "http://victorialogs:9428/insert/loki/api/v1/push"
   }
