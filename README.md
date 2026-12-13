@@ -195,6 +195,22 @@ sudo -iu dev tmux attach -t claude                  # watch it (Ctrl-b d to leav
 sudo systemctl --user -M dev@ status claude-remote  # service status
 ```
 
+### `ui_audit` role
+
+Every night, a container with Claude Code, Playwright and `glab` checks the FidoSmartUkma sites for sloppy UI, fixes one issue and opens a GitLab merge request with before/after screenshots. You review and merge every MR.
+
+- Runs as the `uiaudit` user, separate from `homelab` and `dev`: its own Podman secrets and containers, no password, no shell, no SSH
+- The image is built on the server from `roles/ui_audit/files/image/` (Quadlet `.build`); a version change there rebuilds it on the next run of Ansible
+- `PROMPT.md` (from `templates/PROMPT.md.j2`) is mounted read-only: changing the prompt is a PR, not a rebuild
+- Tokens from the vault, as Podman secrets: `vault_ui_audit_claude_token` (`claude setup-token`) and `vault_ui_audit_gitlab_token` (group access token: `api`, `write_repository`, Developer)
+- `ui-audit.timer` runs it at 00:00 Kyiv time, only when `ui_audit_enabled` is true. Each run stops after `ui_audit_max_runtime`
+
+```bash
+sudo systemctl --user -M uiaudit@ start ui-audit       # one run now
+sudo journalctl --user -M uiaudit@ -u ui-audit -f      # watch it
+sudo journalctl --user -M uiaudit@ -u ui-audit-build   # image build
+```
+
 ## Repo layout
 
 | File | What it is |

@@ -1,0 +1,11 @@
+<!-- {{ ansible_managed }} -->
+This is a smoke test of the UI audit container, not a real audit. Do not
+clone, change or push anything.
+
+1. Print the versions of `claude`, `glab`, `git` and `npx playwright`.
+2. With Playwright, take a screenshot of https://example.com to
+   `/work/screenshots/smoke.png` and report its width and height.
+3. If `GITLAB_TOKEN` is set, run `glab api user` and print only the
+   `username` field. Never print the token.
+
+Reply with a short report: one line per step, OK or what failed.

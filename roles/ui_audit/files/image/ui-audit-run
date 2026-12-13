@@ -1,0 +1,18 @@
+#!/bin/bash
+# One run: hand Claude the prompt from /config and let it work. The
+# container is the sandbox, so Claude runs without permission prompts.
+set -euo pipefail
+
+: "${CLAUDE_CODE_OAUTH_TOKEN:?the ui-audit-claude-token secret is missing}"
+
+git config --global user.name "UI audit bot"
+git config --global user.email "ui-audit@homelab.invalid"
+# git over HTTPS with the GitLab token (glab reads GITLAB_TOKEN itself)
+# shellcheck disable=SC2016  # expanded by git's shell, not this one
+git config --global credential.https://gitlab.com.helper \
+  '!f() { echo username=oauth2; echo "password=${GITLAB_TOKEN}"; }; f'
+
+# Repos, screenshots and "already fixed" notes survive between runs
+mkdir -p /work/repos /work/screenshots /work/state
+
+exec claude -p --dangerously-skip-permissions "$(cat /config/PROMPT.md)"
