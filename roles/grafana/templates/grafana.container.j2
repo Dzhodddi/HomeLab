@@ -8,6 +8,7 @@ ContainerName=grafana
 # Not published on the host: only reachable through Traefik
 Network={{ traefik_network }}.network
 Volume=grafana-data.volume:/var/lib/grafana
+Volume={{ grafana_provisioning_dir }}:/etc/grafana/provisioning:ro
 Secret=grafana-admin-password,type=env,target=GF_SECURITY_ADMIN_PASSWORD
 Environment=GF_SERVER_ROOT_URL={{ grafana_root_url }}
 Environment=GF_SERVER_SERVE_FROM_SUB_PATH=true

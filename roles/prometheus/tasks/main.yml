@@ -1,0 +1,59 @@
+---
+# Host metrics (CPU, RAM, disk, network, battery) come from the Debian
+# package, not a container: a rootless container can't see the whole host.
+# It listens on :9100, which the firewall doesn't open; Prometheus reaches
+# it from its container as host.containers.internal.
+- name: Install node-exporter
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: prometheus-node-exporter
+
+- name: Ensure node-exporter is running
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+
+- name: Create Prometheus config directory
+  ansible.builtin.file:
+    path: "{{ prometheus_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ prometheus_config_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart prometheus
+
+- name: Install Prometheus Quadlets
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - prometheus-data.volume
+    - prometheus.container
+  register: prometheus_quadlets
+  notify: Restart prometheus
+
+- name: Ensure Prometheus is running
+  ansible.builtin.systemd:
+    name: prometheus.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and prometheus_quadlets is changed)

@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Prometheus
+
+[Container]
+Image={{ prometheus_image }}
+ContainerName=prometheus
+# Not published on the host and no Traefik route: only Grafana queries it
+Network={{ traefik_network }}.network
+Volume=prometheus-data.volume:/prometheus
+Volume={{ prometheus_config_dir }}:/etc/prometheus:ro
+NoNewPrivileges=true
+DropCapability=ALL
+Exec=--config.file=/etc/prometheus/prometheus.yml \
+     --storage.tsdb.path=/prometheus \
+     --storage.tsdb.retention.time={{ prometheus_retention }}
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
