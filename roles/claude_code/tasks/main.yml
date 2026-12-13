@@ -1,0 +1,96 @@
+---
+- name: Install developer tools
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: "{{ claude_code_packages }}"
+
+- name: Create the Claude Code user
+  ansible.builtin.user:
+    name: "{{ claude_code_user }}"
+    comment: Claude Code
+    shell: /bin/bash
+    password: "!"
+  register: claude_code_user_created
+
+- name: Look up the Claude Code user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ claude_code_user }}"
+    # In --check the user isn't created yet
+    fail_key: "{{ not ansible_check_mode }}"
+
+- name: Remember the Claude Code user's UID
+  ansible.builtin.set_fact:
+    # A missing user (only possible in --check) comes back as null
+    claude_code_uid: >-
+      {{ (ansible_facts['getent_passwd'][claude_code_user]
+          or ['', 'check-mode'])[1] }}
+
+- name: Keep the user's systemd running without a login (linger)
+  ansible.builtin.command: loginctl enable-linger {{ claude_code_user }}
+  args:
+    creates: "/var/lib/systemd/linger/{{ claude_code_user }}"
+
+- name: Wait for the user's systemd
+  ansible.builtin.wait_for:
+    path: "/run/user/{{ claude_code_uid }}/bus"
+    timeout: 30
+  when: not ansible_check_mode
+
+- name: Create the work directory
+  ansible.builtin.file:
+    path: "{{ claude_code_workdir }}"
+    state: directory
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_user }}"
+    mode: "0755"
+
+- name: Download the Claude Code installer
+  ansible.builtin.get_url:
+    url: "{{ claude_code_installer_url }}"
+    dest: "{{ claude_code_home }}/.claude-install.sh"
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_user }}"
+    mode: "0700"
+  # In --check the user, and so its home, isn't created yet
+  when: not (ansible_check_mode and claude_code_user_created is changed)
+
+# Once installed, Claude Code updates itself
+- name: Install Claude Code
+  ansible.builtin.command: bash {{ claude_code_home }}/.claude-install.sh
+  args:
+    creates: "{{ claude_code_home }}/.local/bin/claude"
+  become: true
+  become_user: "{{ claude_code_user }}"
+  when: not (ansible_check_mode and claude_code_user_created is changed)
+
+# Root-owned, in the shared user unit folder: Claude can't edit its own unit
+- name: Install the Remote Control service
+  ansible.builtin.template:
+    src: claude-remote.service.j2
+    dest: /etc/systemd/user/claude-remote.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: claude_code_unit
+
+- name: Check whether Claude Code is logged in
+  ansible.builtin.stat:
+    path: "{{ claude_code_home }}/.claude/.credentials.json"
+  register: claude_code_credentials
+
+- name: Ensure Remote Control is enabled (and started once logged in)
+  ansible.builtin.systemd:
+    name: claude-remote.service
+    scope: user
+    enabled: true
+    # Before the one-time login the service has nothing to run
+    state: "{{ 'started' if claude_code_credentials.stat.exists else omit }}"
+    daemon_reload: true
+  become: true
+  become_user: "{{ claude_code_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ claude_code_uid }}"
+  # In --check the user and unit don't exist yet
+  when: not (ansible_check_mode and claude_code_unit is changed)

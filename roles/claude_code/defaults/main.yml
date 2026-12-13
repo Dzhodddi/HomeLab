@@ -1,0 +1,20 @@
+---
+# Claude Code runs as this user: no sudo, no SSH, no access to the
+# containers or the vault. Reach it with `sudo -iu dev` from your account.
+claude_code_user: dev
+claude_code_home: "/home/{{ claude_code_user }}"
+# Where Claude works; clone your repos here
+claude_code_workdir: "{{ claude_code_home }}/src"
+# Shown in the Claude app and claude.ai/code
+claude_code_session_name: homelab
+# Native installer: installs to ~/.local/bin and keeps itself updated
+claude_code_installer_url: https://claude.ai/install.sh
+# Tools Claude reaches for when working on code
+claude_code_packages:
+  - tmux
+  - gh
+  - ripgrep
+  - jq
+  - curl
+  - build-essential
+  - python3

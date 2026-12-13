@@ -12,3 +12,4 @@
     - alertmanager
     - victorialogs
     - grafana
+    - claude_code
