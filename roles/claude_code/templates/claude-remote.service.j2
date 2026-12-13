@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# Claude Code Remote Control: drive Claude Code on this server from the
+# Claude app on your phone or claude.ai/code. It only connects out, so no
+# port is opened. Runs inside tmux because Claude Code expects a terminal;
+# attach with `sudo -iu {{ claude_code_user }} tmux attach -t claude`.
+[Unit]
+Description=Claude Code Remote Control
+# Not logged in yet: skip instead of failing in a loop. The next
+# ansible-pull run after `claude` /login starts it.
+ConditionPathExists=%h/.claude/.credentials.json
+
+[Service]
+Type=forking
+WorkingDirectory={{ claude_code_workdir }}
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/tmux new-session -d -s claude \
+  claude remote-control --name {{ claude_code_session_name }}
+ExecStop=/usr/bin/tmux kill-session -t claude
+# Claude exiting ends the tmux session, which stops the service
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

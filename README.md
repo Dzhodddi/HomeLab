@@ -169,6 +169,31 @@ sudo -u homelab podman ps
 - Plugins in `grafana_plugins` (pinned) are installed at start
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
 
+### `claude_code` role
+
+Claude Code on the server, driven from the Claude app on your phone or claude.ai/code ([Remote Control](https://code.claude.com/docs/en/remote-control)). The server only connects out, so no port is opened.
+
+- Runs as the `dev` user: no password, no sudo, no SSH, no access to the containers or the vault
+- Works in `/home/dev/src`; clone your repos there
+- Installs Claude Code with the native installer (it then updates itself) plus `git`, `gh`, `tmux`, `ripgrep`, `jq`, build tools
+- `claude-remote.service` (a `dev` user unit) keeps `claude remote-control` running inside tmux, restarted if it exits
+
+One-time login (needs a Claude subscription). On the server, from your own account:
+
+```bash
+sudo -iu dev
+cd ~/src
+claude          # /login, open the link, paste the code; trust the folder; then /exit
+gh auth login   # optional: GitHub access for git push and PRs
+```
+
+The next `ansible-pull` run (or `sudo systemctl start ansible-pull`) starts Remote Control. Then open the Claude app → Code, and pick the `homelab` session.
+
+```bash
+sudo -iu dev tmux attach -t claude                  # watch it (Ctrl-b d to leave)
+sudo systemctl --user -M dev@ status claude-remote  # service status
+```
+
 ## Repo layout
 
 | File | What it is |
