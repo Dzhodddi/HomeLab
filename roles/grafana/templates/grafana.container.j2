@@ -1,0 +1,25 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Grafana
+
+[Container]
+Image={{ grafana_image }}
+ContainerName=grafana
+# Not published on the host: only reachable through Traefik
+Network={{ traefik_network }}.network
+Volume=grafana-data.volume:/var/lib/grafana
+Secret=grafana-admin-password,type=env,target=GF_SECURITY_ADMIN_PASSWORD
+Environment=GF_SERVER_ROOT_URL={{ grafana_root_url }}
+Environment=GF_SERVER_SERVE_FROM_SUB_PATH=true
+Environment=GF_USERS_ALLOW_SIGN_UP=false
+Environment=GF_AUTH_ANONYMOUS_ENABLED=false
+Environment=GF_ANALYTICS_REPORTING_ENABLED=false
+Environment=GF_ANALYTICS_CHECK_FOR_UPDATES=false
+NoNewPrivileges=true
+DropCapability=ALL
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
