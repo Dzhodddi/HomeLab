@@ -8,12 +8,15 @@
     update_cache: true
     cache_valid_time: 86400  # 1 day
     name: prometheus-node-exporter
+  register: prometheus_node_exporter
 
 - name: Ensure node-exporter is running
   ansible.builtin.systemd:
     name: prometheus-node-exporter
     enabled: true
     state: started
+  # In --check the package isn't installed, so the service doesn't exist yet
+  when: not (ansible_check_mode and prometheus_node_exporter is changed)
 
 - name: Create Prometheus config directory
   ansible.builtin.file:
