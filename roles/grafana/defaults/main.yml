@@ -12,3 +12,9 @@ grafana_root_url: "https://192.168.8.162:{{ traefik_https_port }}/grafana/"
 # default here: without it the run fails instead of starting Grafana with an
 # empty password. Grafana reads it only when it creates its database, on the
 # very first start; change it later in the UI, not in the vault.
+# Called through Traefik on the server itself (self-signed certificate)
+grafana_api_url: "https://127.0.0.1:{{ traefik_https_port }}/grafana/api"
+# One shared read-only (Viewer) account for friends. Its password is
+# grafana_viewer_password (vault); a changed password is reset on each run.
+grafana_viewer_login: friends
+grafana_viewer_name: Friends

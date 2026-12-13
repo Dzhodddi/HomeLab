@@ -164,6 +164,7 @@ sudo -u homelab podman ps
 ### `grafana` role
 
 - Runs Grafana as a Quadlet at `https://<server>:8443/grafana/`; log in as `admin` with the vault password
+- `friends` account for friends: read-only (Viewer), password `vault_grafana_viewer_password`, put back on every run if someone changes it
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
