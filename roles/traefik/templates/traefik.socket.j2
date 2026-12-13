@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# systemd (homelab's user manager) opens the port and hands it to Traefik.
+# Unlike Podman's port forwarding, the connection keeps the visitor's real
+# IP address. Traefik matches the socket to its entrypoint by name.
+[Unit]
+Description=Traefik socket for entrypoint {{ item.name }}
+
+[Socket]
+ListenStream={{ item.port }}
+FileDescriptorName={{ item.name }}
+Service=traefik.service
+
+[Install]
+WantedBy=sockets.target

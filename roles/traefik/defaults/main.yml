@@ -1,13 +1,14 @@
 ---
 # Traefik runs as podman_user (podman role), like the apps it routes to:
 # rootless Podman networks are per user, so they must share web-proxy.
-# Where Traefik ran before PR #6; used only by the one-time move.
-traefik_previous_user: dietpi
-traefik_previous_uid: 1000
 traefik_image: docker.io/library/traefik:v3.5
 traefik_http_port: 8080
 traefik_https_port: 8443
 traefik_network: web-proxy
+# Entrypoint name = socket FileDescriptorName; port = host port
+traefik_sockets:
+  - {name: web, port: "{{ traefik_http_port }}"}
+  - {name: websecure, port: "{{ traefik_https_port }}"}
 # Root-owned, read-only for the container: routes change only through Git.
 # Each app's role drops its own route file here; Traefik picks it up live.
 traefik_dynamic_dir: /etc/traefik/dynamic
