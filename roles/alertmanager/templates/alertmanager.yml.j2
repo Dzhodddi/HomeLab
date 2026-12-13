@@ -1,0 +1,15 @@
+---
+# {{ ansible_managed }}
+route:
+  receiver: telegram
+  group_by: [alertname, instance]
+  group_wait: 30s       # collect alerts that fire together into one message
+  group_interval: 5m
+  repeat_interval: 4h   # remind while it's still firing
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - chat_id: {{ alertmanager_telegram_chat_id }}
+        bot_token_file: /run/secrets/telegram-bot-token
+        send_resolved: true

@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Alertmanager
+
+[Container]
+Image={{ alertmanager_image }}
+ContainerName=alertmanager
+# Not published on the host and no Traefik route: only Prometheus talks to it
+Network={{ traefik_network }}.network
+Volume=alertmanager-data.volume:/alertmanager
+Volume={{ alertmanager_config_dir }}:/etc/alertmanager:ro
+Secret=telegram-bot-token,type=mount,uid=65534,gid=65534,mode=0400
+NoNewPrivileges=true
+DropCapability=ALL
+Exec=--config.file=/etc/alertmanager/alertmanager.yml \
+     --storage.path=/alertmanager
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

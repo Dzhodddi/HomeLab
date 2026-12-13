@@ -35,6 +35,17 @@
     mode: "0644"
   notify: Restart prometheus
 
+# Copied, not templated: rules use Prometheus' own {{ $labels }} syntax
+- name: Install alert rules
+  ansible.builtin.copy:
+    src: rules/
+    dest: "{{ prometheus_config_dir }}/rules/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart prometheus
+
 - name: Install Prometheus Quadlets
   ansible.builtin.template:
     src: "{{ item }}.j2"

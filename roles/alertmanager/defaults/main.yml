@@ -1,0 +1,5 @@
+---
+alertmanager_image: docker.io/prom/alertmanager:v0.28.1
+alertmanager_config_dir: /etc/alertmanager
+# telegram_bot_token (vault) and alertmanager_telegram_chat_id come from
+# group_vars/homelab; no defaults, so a missing one fails the run.
