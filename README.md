@@ -184,10 +184,8 @@ sudo -u homelab podman ps
 ### `glance` role
 
 - Runs [Glance](https://github.com/glanceapp/glance) as a Quadlet: the home page at `https://<server>:8443/home/`. The bare address `https://<server>:8443/` redirects there
-- Same logins as Grafana: `admin` and `friends`, with the vault passwords. Glance blocks an IP after 5 failed logins in 5 minutes
-- Read-only: root-owned config mounted read-only (`roles/glance/files/glance.yml`), read-only container, and no access to the container socket or the host. Widgets only read Prometheus, Alertmanager, VictoriaLogs and health endpoints over HTTP
-- Widgets: server (CPU, RAM, disk, `/var/log`, temperature, battery, uptime), deploys, a **status page** (health checks of every service, GitHub and Telegram), firing alerts, containers, visitors and traffic, and links to the Grafana dashboards
-- The session key is generated on the server (`/etc/glance/session-key`, root only) and never leaves it
+- **Public, no login:** anyone who can reach port 8443 sees it. So it only shows a **status page** (health checks of every service, GitHub and Telegram) and links to the Grafana dashboards; server details, alerts, containers and visitors stay in Grafana, behind its login
+- Read-only: root-owned config mounted read-only (`roles/glance/files/glance.yml`), read-only container, and no access to the container socket or the host
 
 ### `claude_code` role
 

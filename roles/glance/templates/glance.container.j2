@@ -7,15 +7,11 @@ Image={{ glance_image }}
 ContainerName=glance
 # Not published on the host: only reachable through Traefik
 Network={{ traefik_network }}.network
-Volume={{ glance_dir }}/config:/app/config:ro
-Secret=glance-session-key
-Secret=glance-admin-password
-Secret=glance-friends-password
+Volume={{ glance_dir }}:/app/config:ro
 # Read by glance.yml as ${NAME}
 Environment=GLANCE_BASE_URL={{ glance_path }}
-Environment=GLANCE_FRIENDS_LOGIN={{ grafana_viewer_login }}
 Environment=TRAEFIK_HTTPS_PORT={{ traefik_https_port }}
-# Glance only reads: its config, and the APIs its widgets show
+# Glance only reads: its config, and the health endpoints it checks
 ReadOnly=true
 NoNewPrivileges=true
 DropCapability=ALL

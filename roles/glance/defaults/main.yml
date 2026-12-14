@@ -2,8 +2,5 @@
 glance_image: docker.io/glanceapp/glance:v0.8.8
 # Served by Traefik under this path on the HTTPS port; "/" redirects here
 glance_path: /home
-# Config (root-owned, mounted read-only) and the session key (root only,
-# outside the mounted folder)
+# Root-owned, mounted read-only: the page changes only through Git
 glance_dir: /etc/glance
-# Logins are the same as Grafana's: admin (grafana_admin_password) and
-# grafana_viewer_login (grafana_viewer_password), both from the vault
