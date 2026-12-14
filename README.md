@@ -149,6 +149,14 @@ sudo -u homelab podman ps
 - No port and no route: only Grafana queries it
 - Alert rules in `roles/prometheus/files/rules/`: target down, on battery, battery low, CPU, RAM, disk, temperature, Traefik 5xx
 
+### `podman_exporter` role
+
+- Runs [prometheus-podman-exporter](https://github.com/containers/prometheus-podman-exporter) as a Quadlet: CPU, memory, network, disk and state of every container
+- Reads them through the `homelab` user's Podman API socket (`podman.socket`, enabled by this role); Prometheus scrapes it every 30s
+- Alerts when a container that ran in the last day isn't running, or restarts more than 3 times in an hour
+- A container you start by hand as `homelab` (`podman run --rm ...`) counts too: once it exits, `ContainerDown` fires until a day has passed. Silence it in Alertmanager
+- **Homelab → Containers** dashboard: a table of every container (state, CPU, memory, uptime) and graphs per container
+
 ### `alertmanager` role
 
 - Runs Alertmanager as a Quadlet and sends alerts (and when they resolve) to Telegram
