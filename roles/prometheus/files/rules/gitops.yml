@@ -1,0 +1,42 @@
+---
+# ansible-pull results come from roles/gitops (ansible-pull-metrics), the
+# timer from node-exporter's systemd collector
+groups:
+  - name: gitops
+    rules:
+      # One failure can be GitHub being down for a minute; 20m means at
+      # least two runs in a row failed
+      - alert: GitOpsRunFailing
+        expr: ansible_pull_last_run_success == 0
+        for: 20m
+        labels: {severity: critical}
+        annotations:
+          summary: ansible-pull is failing
+          description: >-
+            Merges to main aren't reaching the server.
+            See journalctl -u ansible-pull -n 100.
+
+      - alert: GitOpsNotRunning
+        expr: >-
+          time()
+          - node_systemd_timer_last_trigger_seconds{name="ansible-pull.timer"}
+          > 3600
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: ansible-pull hasn't run for over an hour
+          description: >-
+            The timer runs it every 15 minutes. Check
+            systemctl list-timers ansible-pull.timer.
+
+      # A run after a merge changes things once; four runs in a row means
+      # a task isn't idempotent or something keeps undoing the repo
+      - alert: GitOpsKeepsChanging
+        expr: ansible_pull_last_run_tasks{status="changed"} > 0
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Every ansible-pull run for an hour changed something"
+          description: >-
+            {{ $value }} tasks changed in the last run. Look for the
+            "changed:" lines in journalctl -u ansible-pull.

@@ -1,0 +1,71 @@
+#!/bin/sh
+# {{ ansible_managed }}
+#
+# Runs after every ansible-pull (ExecStopPost) and writes the result for
+# node-exporter's textfile collector, which Prometheus scrapes. systemd
+# sets SERVICE_RESULT and INVOCATION_ID for ExecStopPost.
+set -u
+
+out={{ gitops_metrics_file }}
+dir=$(dirname "$out")
+unit=ansible-pull.service
+
+# On a new server, the first run comes before the prometheus role installs
+# node-exporter (and its folder): nothing to write to yet
+[ -d "$dir" ] || exit 0
+
+now=$(date +%s)
+if [ "${SERVICE_RESULT:-}" = success ]; then
+  success=1
+  last_success=$now
+else
+  success=0
+  # Keep the time of the last good run from the previous file
+  last_success=$(sed -n 's/^ansible_pull_last_success_timestamp_seconds //p' \
+    "$out" 2>/dev/null)
+  last_success=${last_success:-0}
+fi
+
+start=$(systemctl show --value -p ExecMainStartTimestampMonotonic "$unit")
+end=$(systemctl show --value -p ExecMainExitTimestampMonotonic "$unit")
+duration=$(awk -v s="$start" -v e="$end" \
+  'BEGIN { if (s > 0 && e >= s) printf "%.3f", (e - s) / 1e6 }')
+
+# The last line of PLAY RECAP, e.g. "localhost : ok=70 changed=1 ..."
+journalctl --sync 2>/dev/null
+recap=$(journalctl -q -o cat _SYSTEMD_INVOCATION_ID="${INVOCATION_ID:-}" \
+  2>/dev/null | grep -E ' : ok=[0-9]+' | tail -n 1)
+
+commit=$(git -C {{ gitops_checkout_dir }} rev-parse --short=12 HEAD \
+  2>/dev/null || echo unknown)
+
+tmp=$(mktemp "$dir/.ansible_pull.XXXXXX") || exit 1
+{
+  echo "# HELP ansible_pull_last_run_timestamp_seconds When the last run ended."
+  echo "# TYPE ansible_pull_last_run_timestamp_seconds gauge"
+  echo "ansible_pull_last_run_timestamp_seconds $now"
+  echo "# HELP ansible_pull_last_run_success 1 if the last run succeeded."
+  echo "# TYPE ansible_pull_last_run_success gauge"
+  echo "ansible_pull_last_run_success $success"
+  echo "# HELP ansible_pull_last_success_timestamp_seconds When the last successful run ended (0: none yet)."
+  echo "# TYPE ansible_pull_last_success_timestamp_seconds gauge"
+  echo "ansible_pull_last_success_timestamp_seconds $last_success"
+  if [ -n "$duration" ]; then
+    echo "# HELP ansible_pull_last_run_duration_seconds How long the last run took."
+    echo "# TYPE ansible_pull_last_run_duration_seconds gauge"
+    echo "ansible_pull_last_run_duration_seconds $duration"
+  fi
+  if [ -n "$recap" ]; then
+    echo "# HELP ansible_pull_last_run_tasks Tasks per result in the last run's PLAY RECAP."
+    echo "# TYPE ansible_pull_last_run_tasks gauge"
+    for status in ok changed unreachable failed skipped rescued ignored; do
+      n=$(echo "$recap" | sed -n "s/.* $status=\([0-9]*\).*/\1/p")
+      [ -n "$n" ] && echo "ansible_pull_last_run_tasks{status=\"$status\"} $n"
+    done
+  fi
+  echo "# HELP ansible_pull_last_run_info Commit of the repo the last run applied."
+  echo "# TYPE ansible_pull_last_run_info gauge"
+  echo "ansible_pull_last_run_info{commit=\"$commit\"} 1"
+} > "$tmp"
+chmod 0644 "$tmp"
+mv "$tmp" "$out"

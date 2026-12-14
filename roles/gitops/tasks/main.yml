@@ -4,6 +4,13 @@
     update_cache: true
     cache_valid_time: 86400  # 1 day
     name: ansible
+- name: Install the script that records each run for Prometheus
+  ansible.builtin.template:
+    src: ansible-pull-metrics.sh.j2
+    dest: "{{ gitops_metrics_script }}"
+    owner: root
+    group: root
+    mode: "0755"
 - name: Install ansible-pull service and timer
   ansible.builtin.template:
     owner: root

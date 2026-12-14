@@ -13,3 +13,6 @@ ExecStart=/usr/bin/ansible-pull \
     --clean \
     --inventory {{ gitops_inventory }} \
     {{ gitops_playbook }}
+# Record the result for Prometheus, after success and failure alike. "-":
+# a problem writing metrics doesn't mark the run itself failed.
+ExecStopPost=-{{ gitops_metrics_script }}

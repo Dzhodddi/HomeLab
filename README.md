@@ -121,6 +121,9 @@ ansible all -m command -a 'systemctl list-timers apt-daily*'
 
 - Installs Ansible on the server
 - Installs and enables the `ansible-pull` service and timer
+- After every run, records the result, duration, changed tasks and applied commit for Prometheus (`/var/lib/prometheus/node-exporter/ansible_pull.prom`)
+- Alerts when runs keep failing, stop running, or change something on every run
+- **Homelab → GitOps** dashboard: last result, time since the last run and the last success, changed tasks, duration, and the applied commit (links to GitHub)
 
 ### `podman` role
 
