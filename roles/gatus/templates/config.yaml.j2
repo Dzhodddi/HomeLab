@@ -1,0 +1,92 @@
+---
+# {{ ansible_managed }}
+#
+# Gatus checks each endpoint every {{ gatus_interval }}. It has no web page
+# here (no route) and keeps results in memory: Prometheus scrapes /metrics
+# and the Grafana "Status" dashboard shows them. Telegram alerts come from
+# Prometheus (roles/prometheus/files/rules/gatus.yml), not from Gatus.
+#
+# Add a check: copy an endpoint below. Conditions:
+# https://github.com/TwiN/gatus#conditions
+metrics: true
+storage:
+  type: memory
+
+web:
+  port: 8080
+
+endpoints:
+  # The way visitors come in: systemd's socket on the host, then Traefik,
+  # then Grafana. Self-signed certificate, hence insecure.
+  - name: Grafana through Traefik
+    group: Entry
+    url: "https://host.containers.internal:{{ traefik_https_port }}/grafana/api/health"
+    interval: {{ gatus_interval }}
+    client:
+      insecure: true
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 2000"
+
+  # Each service directly, on the shared container network
+  - name: Grafana
+    group: Services
+    url: "http://grafana:3000/api/health"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].database == ok"
+
+  - name: Prometheus
+    group: Services
+    url: "http://prometheus:9090/-/healthy"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: Alertmanager
+    group: Services
+    url: "http://alertmanager:9093/-/healthy"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: VictoriaLogs
+    group: Services
+    url: "http://victorialogs:9428/health"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: Alloy
+    group: Services
+    url: "http://alloy:12345/-/ready"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+
+  # What the server depends on outside: ansible-pull pulls from GitHub,
+  # alerts go out through Telegram
+  - name: DNS (1.1.1.1)
+    group: Internet
+    url: "1.1.1.1"
+    interval: {{ gatus_interval }}
+    dns:
+      query-name: github.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+
+  - name: GitHub
+    group: Internet
+    url: "https://github.com"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: Telegram API
+    group: Internet
+    url: "https://api.telegram.org"
+    interval: {{ gatus_interval }}
+    conditions:
+      - "[CONNECTED] == true"

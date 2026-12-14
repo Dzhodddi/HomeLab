@@ -1,0 +1,15 @@
+---
+# Checks run by Gatus (roles/gatus/templates/config.yaml.j2)
+groups:
+  - name: gatus
+    rules:
+      - alert: CheckFailing
+        expr: gatus_results_endpoint_success == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.group }} / {{ $labels.name }} is failing"
+          description: >-
+            Gatus has seen it fail for 5 minutes. See the Status dashboard
+            in Grafana. If every Internet check fails, this alert itself may
+            only arrive once the connection is back.

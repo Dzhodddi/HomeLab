@@ -1,0 +1,40 @@
+---
+- name: Create Gatus config directory
+  ansible.builtin.file:
+    path: "{{ gatus_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Gatus config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ gatus_config_dir }}/config.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart gatus
+
+- name: Install the Gatus Quadlet
+  ansible.builtin.template:
+    src: gatus.container.j2
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/gatus.container"
+    owner: root
+    group: root
+    mode: "0644"
+  register: gatus_quadlet
+  notify: Restart gatus
+
+- name: Ensure Gatus is running
+  ansible.builtin.systemd:
+    name: gatus.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet file is not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and gatus_quadlet is changed)

@@ -161,6 +161,13 @@ sudo -u homelab podman ps
 - Every JSON field of a request (IP, path, status, user agent, …) is a searchable field
 - Neither has a port or a route: Grafana and Alloy talk to VictoriaLogs on the internal network
 
+### `gatus` role
+
+- Runs [Gatus](https://github.com/TwiN/gatus) as a Quadlet: every minute it checks Grafana through Traefik (the way visitors come in), each service directly, and DNS, GitHub and Telegram
+- Read-only: no web page, port or route; root-owned config mounted read-only; read-only container, results kept in memory. Change checks in `roles/gatus/templates/config.yaml.j2`
+- Prometheus scrapes the results and alerts when a check fails for 5 minutes
+- **Homelab → Status** dashboard in Grafana (behind its login): passing and failing checks, uptime over 24 hours and 7 days, a timeline, and response times
+
 ### `grafana` role
 
 - Runs Grafana as a Quadlet at `https://<server>:8443/grafana/`; log in as `admin` with the vault password

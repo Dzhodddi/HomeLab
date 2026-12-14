@@ -30,6 +30,11 @@ scrape_configs:
     static_configs:
       - targets: [traefik:8082]
 
+  # Results of the Gatus health checks (roles/gatus)
+  - job_name: gatus
+    static_configs:
+      - targets: [gatus:8080]
+
   - job_name: alertmanager
     static_configs:
       - targets: [alertmanager:9093]

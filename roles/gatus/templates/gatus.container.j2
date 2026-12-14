@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Gatus health checks
+
+[Container]
+Image={{ gatus_image }}
+ContainerName=gatus
+# Not published on the host and no Traefik route: Gatus has no page of its
+# own here. Prometheus scrapes its results; Grafana (Status) shows them.
+Network={{ traefik_network }}.network
+Volume={{ gatus_config_dir }}:/config:ro
+Environment=GATUS_CONFIG_PATH=/config/config.yaml
+# Nothing in the container is writable: results stay in memory, the
+# history lives in Prometheus
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

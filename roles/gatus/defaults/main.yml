@@ -1,0 +1,5 @@
+---
+gatus_image: docker.io/twinproduction/gatus:v5.38.0
+# Root-owned, mounted read-only: checks change only through Git
+gatus_config_dir: /etc/gatus
+gatus_interval: 1m
