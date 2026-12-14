@@ -8,6 +8,27 @@ http:
       entryPoints: [websecure]
       tls: {}
 
+    # Password attempts: the login form POSTs here. Opening the login page
+    # (GET) and the rest of Grafana go through the router above, unlimited.
+    grafana-login:
+      rule: "Method(`POST`) && Path(`/grafana/login`)"
+      # Above the catch-all router, whatever the rule lengths
+      priority: 100
+      service: grafana
+      middlewares: [grafana-login-ratelimit]
+      entryPoints: [websecure]
+      tls: {}
+
+  middlewares:
+    # Per client IP (the connection's address, not X-Forwarded-For, which a
+    # client can fake): {{ grafana_login_burst }} tries at once, then
+    # {{ grafana_login_rate }} per minute. Over the limit: 429 Too Many Requests.
+    grafana-login-ratelimit:
+      rateLimit:
+        average: {{ grafana_login_rate }}
+        period: 1m
+        burst: {{ grafana_login_burst }}
+
   services:
     grafana:
       loadBalancer:

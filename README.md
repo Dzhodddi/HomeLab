@@ -178,6 +178,7 @@ sudo -u homelab podman ps
 - `friends` account for friends: read-only (Viewer), password `vault_grafana_viewer_password`, put back on every run if someone changes it
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
+- Login attempts are rate-limited in Traefik: 5 at once, then 5 a minute per IP (`grafana_login_burst`, `grafana_login_rate`); over that, `429 Too Many Requests`
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
 - **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 
