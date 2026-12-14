@@ -15,9 +15,10 @@ groups:
             {{ $labels.service }}: {{ $value | humanize }}% of requests
             fail (5xx)
 
-  # Password guessing on Grafana's login form. Only the grafana-login router
-  # (POST /grafana/login, roles/grafana) counts: a 429 is an attempt the rate
-  # limit blocked, a 401 a wrong login or password. Needs Traefik's
+  # Password guessing on Grafana. Only the two password routers count
+  # (roles/grafana): grafana-login (the login form) and grafana-basic-auth
+  # (a password sent with an API request). A 429 is an attempt the rate limit
+  # blocked, a 401 a wrong login or password. Needs Traefik's
   # --metrics.prometheus.addRoutersLabels. Metrics have no IPs: the Visitors
   # dashboard has them.
   #
@@ -33,13 +34,13 @@ groups:
         expr: >-
           sum(
             increase(traefik_router_requests_total{
-              router="grafana-login@file", code="429"}[15m])
+              router=~"grafana-(login|basic-auth)@file", code="429"}[15m])
               and traefik_router_requests_total{
-              router="grafana-login@file", code="429"} offset 15m
+              router=~"grafana-(login|basic-auth)@file", code="429"} offset 15m
             or traefik_router_requests_total{
-              router="grafana-login@file", code="429"}
+              router=~"grafana-(login|basic-auth)@file", code="429"}
               unless traefik_router_requests_total{
-              router="grafana-login@file", code="429"} offset 15m
+              router=~"grafana-(login|basic-auth)@file", code="429"} offset 15m
           ) >= 10
         labels: {severity: warning}
         annotations:
@@ -56,13 +57,13 @@ groups:
         expr: >-
           sum(
             increase(traefik_router_requests_total{
-              router="grafana-login@file", code="401"}[1h])
+              router=~"grafana-(login|basic-auth)@file", code="401"}[1h])
               and traefik_router_requests_total{
-              router="grafana-login@file", code="401"} offset 1h
+              router=~"grafana-(login|basic-auth)@file", code="401"} offset 1h
             or traefik_router_requests_total{
-              router="grafana-login@file", code="401"}
+              router=~"grafana-(login|basic-auth)@file", code="401"}
               unless traefik_router_requests_total{
-              router="grafana-login@file", code="401"} offset 1h
+              router=~"grafana-(login|basic-auth)@file", code="401"} offset 1h
           ) >= 20
         labels: {severity: warning}
         annotations:

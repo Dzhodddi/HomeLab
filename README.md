@@ -108,7 +108,8 @@ The `vault-encrypted` pre-commit hook and a CI step reject a `vault.yml` that is
 - Turns on automatic security updates with `unattended-upgrades`
 - Unmasks and starts the `apt-daily` timers, which some images (such as DietPi) mask by default
 - SSH: key-only logins, no root, only `dietpi` and `ansible` from the LAN
-- Firewall: `nftables` rules from `roles/base/files/nftables.conf`
+- Firewall: `nftables` rules from `roles/base/templates/nftables.conf.j2`
+- Blocked IPs: add them to `base_blocked_ips` (`roles/base/defaults/main.yml`) with a reason; they're dropped on every port. To block one right away, before the next run: `sudo nft add element inet host_guard blocked '{ 1.2.3.4 }'`
 - Never sleeps: closing the laptop lid does nothing, and suspend and hibernation are masked
 
 Check the timers on the server:
@@ -179,8 +180,10 @@ sudo -u homelab podman ps
 - `friends` account for friends: read-only (Viewer), password `vault_grafana_viewer_password`, put back on every run if someone changes it
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
-- Login attempts are rate-limited in Traefik: 5 at once, then 5 a minute per IP (`grafana_login_burst`, `grafana_login_rate`); over that, `429 Too Many Requests`
-- Alerts (Telegram) on password guessing: `GrafanaLoginRateLimited` when 10+ login attempts were blocked in 15 minutes, `GrafanaLoginFailures` on 20+ wrong passwords in an hour. The **Visitors** dashboard shows which IPs
+- Password attempts are rate-limited in Traefik: 5 at once, then 5 a minute per IP (`grafana_login_burst`, `grafana_login_rate`); over that, `429 Too Many Requests`. Covers the login form (with any trailing `/`, `//` or `%2f`, which Grafana also accepts) and passwords sent with API requests (Basic auth)
+- 5 wrong passwords in 5 minutes lock a Grafana user, `admin` included, even for the right password; it unlocks 5 minutes after the guessing stops. While it's locked, `ansible-pull` fails with a message saying so
+- Alerts (Telegram) on password guessing: `GrafanaLoginRateLimited` when 10+ attempts were blocked in 15 minutes, `GrafanaLoginFailures` on 20+ wrong passwords in an hour. The **Visitors** dashboard shows which IPs
+- Reset the `admin` password on the server (no email reset): `read -rs P`, paste the vault password, then `sudo -u homelab XDG_RUNTIME_DIR=/run/user/<uid> podman exec grafana grafana cli admin reset-admin-password "$P"; unset P`
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
 - **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 

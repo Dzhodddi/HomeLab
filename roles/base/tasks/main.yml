@@ -46,10 +46,10 @@
   notify:
     - Reload ssh
 - name: Configure nftables firewall
-  ansible.builtin.copy:
+  ansible.builtin.template:
     owner: root
     group: root
-    src: nftables.conf
+    src: nftables.conf.j2
     dest: /etc/nftables.conf
     mode: "0755"
     validate: /usr/sbin/nft -c -f %s

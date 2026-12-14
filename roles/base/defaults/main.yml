@@ -5,3 +5,10 @@ base_packages:
 base_allow_users:
   - dietpi@192.168.8.*
   - ansible@192.168.8.*
+# Dropped by the firewall on every port. IPs (or ranges, a.b.c.0/24) that
+# attacked the server; home IPs get reassigned, so remove old ones in time.
+base_blocked_ips:
+  - ip: 185.143.147.228
+    why: "2026-12-14: ~2,900 Grafana admin password guesses (UTELS, UA)"
+  - ip: 194.183.168.65
+    why: "2026-12-14: ~2,150 requests alongside the above (VOLZ, UA)"

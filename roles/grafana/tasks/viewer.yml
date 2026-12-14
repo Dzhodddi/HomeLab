@@ -25,9 +25,38 @@
     url_password: "{{ grafana_admin_password }}"
     force_basic_auth: true
     validate_certs: false
+    # 401 is handled below, with a reason: no_log hides this task's output
+    status_code: [200, 401]
   register: grafana_viewer_lookup
   check_mode: false  # Read-only
   no_log: true
+
+# Grafana answers 401 both for a wrong password and while admin is locked
+# (5 wrong guesses in 5 minutes block it, even with the right password).
+# Only its log tells them apart.
+- name: Read Grafana's log after a refused admin login
+  ansible.builtin.command: podman logs --since 15m grafana
+  register: grafana_recent_log
+  changed_when: false
+  check_mode: false  # Read-only
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  when: grafana_viewer_lookup.status == 401
+
+- name: Stop if Grafana refused the admin login
+  ansible.builtin.fail:
+    msg: >-
+      {% if 'temporarily blocked' in (grafana_recent_log.stdout
+      ~ grafana_recent_log.stderr) %}Grafana refused the admin login: admin
+      is temporarily locked after wrong password guesses (someone is guessing,
+      see the Visitors dashboard for the IPs). It unlocks 5 minutes after the
+      guessing stops; block the IPs with base_blocked_ips.{% else %}Grafana
+      refused the admin login (401): grafana_admin_password in the vault
+      doesn't match. If admin's password was changed in Grafana, put the new
+      one in the vault.{% endif %}
+  when: grafana_viewer_lookup.status == 401
 
 - name: Remember the viewer account
   ansible.builtin.set_fact:

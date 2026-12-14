@@ -1,13 +1,24 @@
 #!/usr/sbin/nft -f
-# Managed by Ansible (roles/base/files/nftables.conf). Local edits are overwritten.
+# {{ ansible_managed }} (roles/base/templates/nftables.conf.j2)
 
 # Replace only our own table on reload. `flush ruleset` would also wipe
 # tables that Podman/netavark create for container networking.
 destroy table inet host_guard
 
 table inet host_guard {
+    # base_blocked_ips: dropped before anything else, open connections too
+    set blocked {
+        type ipv4_addr
+        flags interval
+{% if base_blocked_ips %}
+        elements = { {{ base_blocked_ips | map(attribute='ip') | join(', ') }} }
+{% endif %}
+    }
+
     chain input {
         type filter hook input priority filter; policy drop;
+
+        ip saddr @blocked drop
 
         # Loopback
         iifname "lo" accept
