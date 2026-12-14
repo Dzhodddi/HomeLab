@@ -6,3 +6,7 @@ gitops_inventory: inventory/local.yml
 gitops_playbook: site.yml
 # How often the server pulls main and applies it (systemd time span)
 gitops_interval: 15min
+# Writes each run's result for node-exporter's textfile collector (the
+# folder the Debian package reads); Prometheus scrapes it from there
+gitops_metrics_script: /usr/local/sbin/ansible-pull-metrics
+gitops_metrics_file: /var/lib/prometheus/node-exporter/ansible_pull.prom

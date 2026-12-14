@@ -1,0 +1,56 @@
+---
+# ansible-pull results come from roles/gitops (ansible-pull-metrics),
+# through node-exporter's textfile collector
+groups:
+  - name: gitops
+    rules:
+      # One failure can be GitHub being down for a minute; 20m means at
+      # least two runs in a row failed
+      - alert: GitOpsRunFailing
+        expr: ansible_pull_last_run_success == 0
+        for: 20m
+        labels: {severity: critical}
+        annotations:
+          summary: ansible-pull is failing
+          description: >-
+            Merges to main aren't reaching the server.
+            See journalctl -u ansible-pull -n 100.
+
+      # Every run, failed or not, updates the timestamp
+      - alert: GitOpsNotRunning
+        expr: time() - ansible_pull_last_run_timestamp_seconds > 3600
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: ansible-pull hasn't run for over an hour
+          description: >-
+            The timer runs it every 15 minutes. Check
+            systemctl list-timers ansible-pull.timer.
+
+      # No file at all: the timer never ran, or the metrics script fails.
+      # 1h leaves time for the first runs after a new install.
+      - alert: GitOpsNoResults
+        expr: absent(ansible_pull_last_run_timestamp_seconds)
+        for: 1h
+        labels: {severity: critical}
+        annotations:
+          summary: No ansible-pull results in Prometheus
+          description: >-
+            Check systemctl list-timers ansible-pull.timer and
+            journalctl -u ansible-pull for ansible-pull-metrics errors.
+
+      # A run after a merge changes things once; four runs in a row means
+      # a task isn't idempotent or something keeps undoing the repo. Only
+      # fresh results count: stopped runs are GitOpsNotRunning's job.
+      - alert: GitOpsKeepsChanging
+        expr: >-
+          ansible_pull_last_run_tasks{status="changed"} > 0
+          and on(instance)
+          time() - ansible_pull_last_run_timestamp_seconds < 1800
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Every ansible-pull run for an hour changed something"
+          description: >-
+            {{ $value }} tasks changed in the last run. Look for the
+            "changed:" lines in journalctl -u ansible-pull.
