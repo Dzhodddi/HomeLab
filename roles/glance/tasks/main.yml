@@ -1,0 +1,95 @@
+---
+- name: Create Glance directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ glance_dir }}"
+    - "{{ glance_dir }}/config"
+
+# Signs login sessions: 64 random bytes, base64. Made once on the server,
+# never in Git; a new one only logs everyone out.
+- name: Create the Glance session key
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - >-
+        import base64, os; os.umask(0o077);
+        open('{{ glance_dir }}/session-key', 'x').write(
+        base64.b64encode(os.urandom(64)).decode())
+    creates: "{{ glance_dir }}/session-key"
+
+- name: Read the Glance session key
+  ansible.builtin.slurp:
+    src: "{{ glance_dir }}/session-key"
+  register: glance_session_key
+  # In --check the key isn't created
+  when: not ansible_check_mode
+  no_log: true
+
+# Podman secrets, not files in the config folder: only podman_user's
+# secret store can read them. Glance reads them as ${secret:<name>}.
+- name: Store Glance secrets as Podman secrets
+  containers.podman.podman_secret:
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+  loop:
+    - name: glance-session-key
+      data: "{{ glance_session_key.content | default('') | b64decode }}"
+    - name: glance-admin-password
+      data: "{{ grafana_admin_password }}"
+    - name: glance-friends-password
+      data: "{{ grafana_viewer_password }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  when: not ansible_check_mode
+  no_log: true
+  notify: Restart glance
+
+- name: Install Glance config
+  ansible.builtin.copy:
+    src: glance.yml
+    dest: "{{ glance_dir }}/config/glance.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart glance
+
+- name: Install the Glance Quadlet
+  ansible.builtin.template:
+    src: glance.container.j2
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/glance.container"
+    owner: root
+    group: root
+    mode: "0644"
+  register: glance_quadlet
+  notify: Restart glance
+
+- name: Install the Traefik route to Glance
+  ansible.builtin.template:
+    src: glance-route.yaml.j2
+    dest: "{{ traefik_dynamic_dir }}/glance.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure Glance is running
+  ansible.builtin.systemd:
+    name: glance.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet file is not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and glance_quadlet is changed)

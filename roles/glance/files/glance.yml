@@ -1,0 +1,293 @@
+---
+# Queries and HTML templates don't wrap well at 80 characters
+# yamllint disable rule:line-length
+#
+# Managed by Ansible (roles/glance/files/glance.yml). Local edits are
+# overwritten. Docs: https://github.com/glanceapp/glance/tree/main/docs
+#
+# Every widget reads over HTTP, from inside the web-proxy network:
+# Prometheus, Alertmanager, VictoriaLogs and the services' health
+# endpoints. Glance has no access to the container socket or the host.
+# Dollar-brace references are filled in by Glance before it parses this
+# file, comments included: plain names from the Quadlet's Environment=,
+# "secret:" names from its Podman secrets. Don't write one in a comment.
+
+server:
+  base-url: ${GLANCE_BASE_URL}
+  # Traefik sends the visitor's real IP; Glance blocks an IP after 5 failed
+  # logins in 5 minutes
+  proxied: true
+
+# Same logins as Grafana (vault). Glance has no roles: everyone who logs in
+# sees the same page, and nothing on it can change the server.
+auth:
+  secret-key: ${secret:glance-session-key}
+  users:
+    admin:
+      password: ${secret:glance-admin-password}
+    ${GLANCE_FRIENDS_LOGIN}:
+      password: ${secret:glance-friends-password}
+
+branding:
+  app-name: Homelab
+  hide-footer: true
+
+pages:
+  - name: Home
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Server
+            title-url: /grafana/d/homelab-host
+            cache: 1m
+            url: http://prometheus:9090/api/v1/query
+            parameters:
+              # One query, one series per value, told apart by label k
+              query: >-
+                label_replace(100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))), "k", "cpu", "", "")
+                or label_replace(100 * (1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)), "k", "ram", "", "")
+                or label_replace(100 * (1 - sum(node_filesystem_avail_bytes{mountpoint="/"}) / sum(node_filesystem_size_bytes{mountpoint="/"})), "k", "disk", "", "")
+                or label_replace(100 * (1 - sum(node_filesystem_avail_bytes{mountpoint="/var/log"}) / sum(node_filesystem_size_bytes{mountpoint="/var/log"})), "k", "log", "", "")
+                or label_replace(max(node_hwmon_temp_celsius), "k", "temp", "", "")
+                or label_replace(max(node_time_seconds - node_boot_time_seconds), "k", "uptime", "", "")
+                or label_replace(max(node_power_supply_capacity{power_supply="BAT0"}), "k", "battery", "", "")
+                or label_replace(max(node_power_supply_online{power_supply="AC"}), "k", "ac", "", "")
+            template: |
+              {{ $cpu := .JSON.Float `data.result.#(metric.k=="cpu").value.1` }}
+              {{ $ram := .JSON.Float `data.result.#(metric.k=="ram").value.1` }}
+              {{ $disk := .JSON.Float `data.result.#(metric.k=="disk").value.1` }}
+              {{ $log := .JSON.Float `data.result.#(metric.k=="log").value.1` }}
+              {{ $temp := .JSON.Float `data.result.#(metric.k=="temp").value.1` }}
+              {{ $uptime := .JSON.Float `data.result.#(metric.k=="uptime").value.1` }}
+              {{ $battery := .JSON.Float `data.result.#(metric.k=="battery").value.1` }}
+              {{ $ac := .JSON.String `data.result.#(metric.k=="ac").value.1` }}
+              <ul class="list list-gap-10">
+                <li class="flex justify-between"><span>CPU</span>
+                  <span class="{{ if ge $cpu 90.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.0f" $cpu }}%</span></li>
+                <li class="flex justify-between"><span>RAM</span>
+                  <span class="{{ if ge $ram 90.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.0f" $ram }}%</span></li>
+                <li class="flex justify-between"><span>Disk /</span>
+                  <span class="{{ if ge $disk 85.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.0f" $disk }}%</span></li>
+                <li class="flex justify-between"><span>/var/log (RAM disk)</span>
+                  <span class="{{ if ge $log 85.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.0f" $log }}%</span></li>
+                <li class="flex justify-between"><span>Hottest sensor</span>
+                  <span class="{{ if ge $temp 85.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.0f" $temp }}°C</span></li>
+                <li class="flex justify-between"><span>Battery</span>
+                  {{ if eq $ac "0" }}<span class="color-negative">{{ printf "%.0f" $battery }}%, on battery</span>
+                  {{ else }}<span class="color-highlight">{{ printf "%.0f" $battery }}%, charger in</span>{{ end }}</li>
+                <li class="flex justify-between"><span>Up for</span>
+                  <span class="color-highlight">{{ div $uptime 86400 | printf "%.1f" }} days</span></li>
+              </ul>
+
+          - type: custom-api
+            title: Deploys
+            title-url: /grafana/d/homelab-gitops
+            cache: 1m
+            url: http://prometheus:9090/api/v1/query
+            parameters:
+              query: >-
+                label_replace(ansible_pull_last_run_success, "k", "ok", "", "")
+                or label_replace(time() - ansible_pull_last_run_timestamp_seconds, "k", "age", "", "")
+                or label_replace(ansible_pull_last_run_tasks{status="changed"}, "k", "changed", "", "")
+                or label_replace(ansible_pull_last_run_info, "k", "info", "", "")
+            template: |
+              {{ if not (.JSON.Exists `data.result.#(metric.k=="ok")`) }}
+                <p class="size-h5">No ansible-pull results yet.</p>
+              {{ else }}
+                {{ $commit := .JSON.String `data.result.#(metric.k=="info").metric.commit` }}
+                <ul class="list list-gap-10">
+                  <li class="flex justify-between"><span>Last run</span>
+                    {{ if eq (.JSON.String `data.result.#(metric.k=="ok").value.1`) "1" }}<span class="color-positive">succeeded</span>
+                    {{ else }}<span class="color-negative">failed</span>{{ end }}</li>
+                  <li class="flex justify-between"><span>When</span>
+                    <span class="color-highlight">{{ div (.JSON.Float `data.result.#(metric.k=="age").value.1`) 60 | printf "%.0f" }} min ago</span></li>
+                  <li class="flex justify-between"><span>Changed tasks</span>
+                    <span class="color-highlight">{{ .JSON.String `data.result.#(metric.k=="changed").value.1` }}</span></li>
+                  <li class="flex justify-between"><span>Commit</span>
+                    <a class="color-highlight" href="https://github.com/Dzhodddi/HomeLab/commit/{{ $commit }}" target="_blank" rel="noreferrer">{{ $commit }}</a></li>
+                </ul>
+              {{ end }}
+
+          - type: bookmarks
+            title: Dashboards
+            groups:
+              - title: Grafana
+                same-tab: true
+                links:
+                  - title: Host
+                    url: /grafana/d/homelab-host
+                  - title: Containers
+                    url: /grafana/d/homelab-containers
+                  - title: Visitors
+                    url: /grafana/d/homelab-visitors
+                  - title: GitOps
+                    url: /grafana/d/homelab-gitops
+              - title: GitHub
+                links:
+                  - title: Repository
+                    url: https://github.com/Dzhodddi/HomeLab
+                  - title: Pull requests
+                    url: https://github.com/Dzhodddi/HomeLab/pulls
+
+      - size: full
+        widgets:
+          # The status page: Glance requests each URL every minute; 200 = OK
+          - type: monitor
+            title: Status
+            cache: 1m
+            sites:
+              # The way visitors come in: systemd's socket, Traefik, Grafana
+              - title: Traefik (entry)
+                url: /grafana/d/homelab-visitors
+                check-url: https://host.containers.internal:${TRAEFIK_HTTPS_PORT}/grafana/api/health
+                allow-insecure: true  # self-signed certificate
+                icon: si:traefikproxy
+                same-tab: true
+              - title: Grafana
+                url: /grafana/
+                check-url: http://grafana:3000/api/health
+                icon: si:grafana
+                same-tab: true
+              - title: Prometheus
+                url: /grafana/d/homelab-host
+                check-url: http://prometheus:9090/-/healthy
+                icon: si:prometheus
+                same-tab: true
+              - title: Alertmanager
+                url: /grafana/
+                check-url: http://alertmanager:9093/-/healthy
+                icon: si:prometheus
+                same-tab: true
+              - title: VictoriaLogs
+                url: /grafana/d/homelab-visitors
+                check-url: http://victorialogs:9428/health
+                icon: si:victoriametrics
+                same-tab: true
+              - title: Alloy
+                url: /grafana/d/homelab-visitors
+                check-url: http://alloy:12345/-/ready
+                icon: si:grafana
+                same-tab: true
+              - title: podman-exporter
+                url: /grafana/d/homelab-containers
+                check-url: http://podman-exporter:9882/metrics
+                icon: si:podman
+                same-tab: true
+              # What the server needs outside: ansible-pull pulls from
+              # GitHub, alerts go out through Telegram
+              - title: GitHub
+                url: https://github.com/Dzhodddi/HomeLab
+                check-url: https://github.com
+                icon: si:github
+              - title: Telegram API
+                url: https://api.telegram.org
+                icon: si:telegram
+
+          - type: custom-api
+            title: Alerts
+            cache: 1m
+            url: http://alertmanager:9093/api/v2/alerts
+            parameters:
+              active: "true"
+              silenced: "false"
+              inhibited: "false"
+            template: |
+              {{ $alerts := .JSON.Array "@this" }}
+              {{ if eq (len $alerts) 0 }}
+                <p class="color-positive size-h4">No alerts firing.</p>
+              {{ else }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $alerts }}
+                  <li>
+                    <div class="size-h4 {{ if eq (.String "labels.severity") "critical" }}color-negative{{ else }}color-highlight{{ end }}">{{ .String "labels.alertname" }}</div>
+                    <ul class="list-horizontal-text">
+                      <li>{{ .String "annotations.summary" }}</li>
+                      <li><span {{ .String "startsAt" | parseRelativeTime "rfc3339" }}></span></li>
+                    </ul>
+                  </li>
+                {{ end }}
+                </ul>
+              {{ end }}
+
+          - type: custom-api
+            title: Containers
+            title-url: /grafana/d/homelab-containers
+            cache: 1m
+            url: http://prometheus:9090/api/v1/query
+            parameters:
+              query: max by (name) (podman_container_state)
+            subrequests:
+              cpu:
+                url: http://prometheus:9090/api/v1/query
+                parameters:
+                  query: 100 * sum by (name) (rate(podman_container_cpu_seconds_total[5m]))
+              mem:
+                url: http://prometheus:9090/api/v1/query
+                parameters:
+                  query: max by (name) (podman_container_mem_usage_bytes)
+            template: |
+              {{ $cpu := .Subrequest "cpu" }}
+              {{ $mem := .Subrequest "mem" }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="12">
+              {{ range sortByString "metric.name" "asc" (.JSON.Array "data.result") }}
+                {{ $name := .String "metric.name" }}
+                <li class="flex justify-between">
+                  <span class="{{ if eq (.String "value.1") "2" }}color-positive{{ else }}color-negative{{ end }}">● <span class="color-highlight">{{ $name }}</span></span>
+                  <span class="size-h6">{{ $cpu.JSON.Float (concat `data.result.#(metric.name=="` $name `").value.1`) | printf "%.1f" }}% CPU · {{ div ($mem.JSON.Float (concat `data.result.#(metric.name=="` $name `").value.1`)) 1048576 | printf "%.0f" }} MiB</span>
+                </li>
+              {{ end }}
+              </ul>
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Visitors, last 24h
+            title-url: /grafana/d/homelab-visitors
+            cache: 5m
+            url: http://victorialogs:9428/select/logsql/query
+            parameters:
+              # From the internet only, like the Visitors dashboard default
+              query: >-
+                _time:24h {job="traefik"} source:internet
+                | stats count() requests, count_uniq(ClientHost) visitors,
+                count() if (DownstreamStatus:>=400) errors
+            # VictoriaLogs answers in JSON lines (here: a single line)
+            skip-json-validation: true
+            template: |
+              <div class="flex justify-between text-center">
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "requests" | formatNumber }}</div>
+                  <div class="size-h6">REQUESTS</div>
+                </div>
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "visitors" | formatNumber }}</div>
+                  <div class="size-h6">VISITORS</div>
+                </div>
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "errors" | formatNumber }}</div>
+                  <div class="size-h6">ERRORS</div>
+                </div>
+              </div>
+
+          - type: custom-api
+            title: Traffic now
+            title-url: /grafana/d/homelab-visitors
+            cache: 1m
+            url: http://prometheus:9090/api/v1/query
+            parameters:
+              query: >-
+                label_replace(sum(rate(traefik_service_requests_total[5m])), "k", "rps", "", "")
+                or label_replace(100 * sum(rate(traefik_service_requests_total{code=~"5.."}[5m])) / clamp_min(sum(rate(traefik_service_requests_total[5m])), 1e-9), "k", "err", "", "")
+            template: |
+              <div class="flex justify-between text-center">
+                <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Float `data.result.#(metric.k=="rps").value.1` | printf "%.2f" }}</div>
+                  <div class="size-h6">REQUESTS/S</div>
+                </div>
+                <div>
+                  {{ $err := .JSON.Float `data.result.#(metric.k=="err").value.1` }}
+                  <div class="{{ if ge $err 5.0 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ printf "%.1f" $err }}%</div>
+                  <div class="size-h6">5XX ERRORS</div>
+                </div>
+              </div>

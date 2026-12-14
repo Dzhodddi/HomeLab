@@ -13,5 +13,6 @@
     - alertmanager
     - victorialogs
     - grafana
+    - glance  # after grafana: uses its logins
     - claude_code
     - ui_audit
