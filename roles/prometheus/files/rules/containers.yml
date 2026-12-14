@@ -21,10 +21,11 @@ groups:
           description: >-
             sudo systemctl --user -M homelab@ status {{ $labels.name }}
 
-      # Each restart is a new container ID, so count IDs per name
+      # Each restart is a new container ID: IDs per name, minus the first
       - alert: ContainerRestarting
         expr: >-
-          count by (name) (count_over_time(podman_container_state[1h])) > 3
+          count by (name) (count_over_time(podman_container_state[1h])) - 1
+          > 3
         for: 5m
         labels: {severity: warning}
         annotations:
