@@ -18,3 +18,7 @@ grafana_api_url: "https://127.0.0.1:{{ traefik_https_port }}/grafana/api"
 # grafana_viewer_password (vault); a changed password is reset on each run.
 grafana_viewer_login: friends
 grafana_viewer_name: Friends
+# Login attempts (POST /grafana/login) per client IP, limited in Traefik:
+# a burst of this many, then this many per minute
+grafana_login_burst: 5
+grafana_login_rate: 5
