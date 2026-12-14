@@ -220,7 +220,7 @@
       "id": 4,
       "type": "stat",
       "title": "Restarts (24h)",
-      "description": "Containers started again in the last 24 hours (each restart is a new container ID). A deploy that changes a container restarts it once.",
+      "description": "Container IDs seen per name in the last 24 hours, minus one: each restart is a new ID. A removed container doesn't count. A deploy that changes a container restarts it once.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -238,7 +238,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(count_over_time(podman_container_state[24h])) - count(podman_container_state)",
+          "expr": "sum(count by (name) (count_over_time(podman_container_state[24h])) - 1)",
           "instant": true,
           "range": false
         }
