@@ -190,7 +190,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - ansible_pull_last_success_timestamp_seconds",
+          "expr": "time() - (ansible_pull_last_success_timestamp_seconds > 0)",
           "instant": true,
           "range": false
         }
@@ -227,7 +227,8 @@
                 "value": 3600
               }
             ]
-          }
+          },
+          "noValue": "Never"
         },
         "overrides": []
       }
