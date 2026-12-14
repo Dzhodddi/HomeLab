@@ -17,3 +17,5 @@
     name: crowdsec-firewall-bouncer.service
     state: restarted
     daemon_reload: true
+  # In --check the package isn't installed, so the unit doesn't exist yet
+  when: not (ansible_check_mode and crowdsec_bouncer_package is changed)
