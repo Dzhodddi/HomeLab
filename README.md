@@ -144,6 +144,7 @@ sudo -u homelab podman ps
 - Routes live in `/etc/traefik/dynamic`; each app's role adds its own
 - systemd opens 8080/8443 (socket activation), so Traefik sees visitors' real IPs
 - Access log: `/var/log/traefik/access.log`, JSON, one line per request, rotated daily (7 days)
+- Metrics per router too (`traefik_router_requests_total{router=...}`), so alerts can watch one route, like the Grafana login
 
 ### `prometheus` role
 
@@ -179,6 +180,7 @@ sudo -u homelab podman ps
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
 - Login attempts are rate-limited in Traefik: 5 at once, then 5 a minute per IP (`grafana_login_burst`, `grafana_login_rate`); over that, `429 Too Many Requests`
+- Alerts (Telegram) on password guessing: `GrafanaLoginRateLimited` when 10+ login attempts were blocked in 15 minutes, `GrafanaLoginFailures` on 20+ wrong passwords in an hour. The **Visitors** dashboard shows which IPs
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
 - **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 
