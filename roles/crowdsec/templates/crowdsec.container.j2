@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+[Unit]
+Description=CrowdSec security engine
+
+[Container]
+Image={{ crowdsec_image }}
+ContainerName=crowdsec
+# On the shared network so Prometheus can scrape its metrics (crowdsec:6060).
+# Its API there needs a key, like on the published port.
+Network={{ traefik_network }}.network
+# The engine's API on the host's loopback only, for the firewall bouncer.
+# Nothing else is published, and it has no Traefik route.
+PublishPort=127.0.0.1:{{ crowdsec_lapi_port }}:8080
+Volume=crowdsec-data.volume:/var/lib/crowdsec/data
+Volume=crowdsec-config.volume:/etc/crowdsec
+Volume={{ traefik_log_dir }}:/var/log/traefik:ro
+Volume={{ crowdsec_dir }}/acquis-traefik.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
+# Quoted: unquoted, systemd would split the list at the spaces
+Environment="COLLECTIONS={{ crowdsec_collections | join(' ') }}"
+# Registers the host's firewall bouncer under this key
+Secret=crowdsec-bouncer-key,type=env,target=BOUNCER_KEY_firewall
+NoNewPrivileges=true
+DropCapability=ALL
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

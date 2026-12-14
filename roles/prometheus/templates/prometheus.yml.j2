@@ -46,3 +46,8 @@ scrape_configs:
   - job_name: alloy
     static_configs:
       - targets: [alloy:12345]
+
+  # CrowdSec's engine: bans, detections, bouncer pulls (roles/crowdsec)
+  - job_name: crowdsec
+    static_configs:
+      - targets: [crowdsec:6060]

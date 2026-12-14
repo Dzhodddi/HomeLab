@@ -1,0 +1,74 @@
+---
+# From roles/crowdsec: the engine's metrics (job crowdsec). The engine
+# itself being down is TargetDown (host.yml).
+groups:
+  - name: crowdsec
+    rules:
+      # A detection rule fired, so CrowdSec banned the IP for 4 hours.
+      # Metrics have no IPs: the description says how to see them. A counter
+      # that didn't exist 15 minutes ago counts whole, as increase() can't
+      # see its first jump (same as GrafanaLoginRateLimited).
+      - alert: CrowdSecBanned
+        expr: >-
+          sum by (name) (
+            increase(cs_bucket_overflowed_total[15m])
+              and cs_bucket_overflowed_total offset 15m
+            or cs_bucket_overflowed_total
+              unless cs_bucket_overflowed_total offset 15m
+          ) >= 1
+        labels: {severity: info}
+        annotations:
+          summary: >-
+            CrowdSec banned an attacker: {{ $labels.name }}
+            ({{ printf "%.0f" $value }} in 15 minutes)
+          description: >-
+            Banned for 4 hours on every port. Who and why: sudo -u homelab
+            XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec
+            cscli decisions list
+
+      # The bouncer pulls every 10 s. Without it, CrowdSec still decides
+      # bans, but the firewall doesn't drop anyone.
+      - alert: CrowdSecBouncerNotPulling
+        expr: >-
+          (sum(rate(cs_lapi_bouncer_requests_total{bouncer="firewall"}[5m]))
+            or vector(0)) == 0
+          and on () (up{job="crowdsec"} == 1)
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "CrowdSec bans aren't enforced: the firewall bouncer stopped"
+          description: >-
+            sudo systemctl status crowdsec-firewall-bouncer;
+            sudo journalctl -u crowdsec-firewall-bouncer -n 50
+
+      # Glance alone makes Traefik log a request every minute, so no parsed
+      # line in 30 minutes means CrowdSec lost the log (e.g. after DietPi
+      # cleared /var/log) or can't read its format.
+      - alert: CrowdSecNotReadingLogs
+        expr: >-
+          (sum(rate(cs_parser_hits_ok_total{acquis_type="traefik"}[30m]))
+            or vector(0)) == 0
+          and on () (up{job="crowdsec"} == 1)
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "CrowdSec isn't reading Traefik's access log"
+          description: >-
+            No attack is detected meanwhile. See sudo -u homelab
+            XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman logs crowdsec
+
+      # The community blocklist is pulled every 2 hours. 0 = never (online
+      # API off): no alert then.
+      - alert: CrowdSecBlocklistStale
+        expr: >-
+          (time() - cs_capi_last_pull_timestamp > 6 * 3600)
+          and cs_capi_last_pull_timestamp > 0
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            CrowdSec's community blocklist was last updated
+            {{ $value | humanizeDuration }} ago
+          description: >-
+            Local detection still works. Probably no internet, or CrowdSec's
+            online API is down.
