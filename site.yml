@@ -9,6 +9,7 @@
     - podman  # before any role that runs containers
     - traefik
     - prometheus
+    - podman_exporter
     - alertmanager
     - victorialogs
     - gatus
