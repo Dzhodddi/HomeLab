@@ -1,0 +1,6 @@
+---
+glance_image: docker.io/glanceapp/glance:v0.8.8
+# Served by Traefik under this path on the HTTPS port; "/" redirects here
+glance_path: /home
+# Root-owned, mounted read-only: the page changes only through Git
+glance_dir: /etc/glance

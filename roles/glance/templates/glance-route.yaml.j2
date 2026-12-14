@@ -1,0 +1,35 @@
+---
+# {{ ansible_managed }}
+http:
+  routers:
+    glance:
+      rule: "Path(`{{ glance_path }}`) || PathPrefix(`{{ glance_path }}/`)"
+      service: glance
+      middlewares: [glance-strip-prefix]
+      entryPoints: [websecure]
+      tls: {}
+
+    # The bare address (https://<server>:{{ traefik_https_port }}/) opens
+    # the home page. Only "/" itself: other unknown paths still get 404.
+    glance-root:
+      rule: "Path(`/`)"
+      service: glance
+      middlewares: [glance-redirect-root]
+      entryPoints: [websecure]
+      tls: {}
+
+  middlewares:
+    # Glance expects requests without the prefix (server.base-url)
+    glance-strip-prefix:
+      stripPrefix:
+        prefixes: ["{{ glance_path }}"]
+    glance-redirect-root:
+      redirectRegex:
+        regex: "^(https?://[^/]+)/$"
+        replacement: "${1}{{ glance_path }}/"
+
+  services:
+    glance:
+      loadBalancer:
+        servers:
+          - url: "http://glance:8080"

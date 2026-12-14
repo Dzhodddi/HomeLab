@@ -1,0 +1,48 @@
+---
+- name: Create Glance config directory
+  ansible.builtin.file:
+    path: "{{ glance_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Glance config
+  ansible.builtin.copy:
+    src: glance.yml
+    dest: "{{ glance_dir }}/glance.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart glance
+
+- name: Install the Glance Quadlet
+  ansible.builtin.template:
+    src: glance.container.j2
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/glance.container"
+    owner: root
+    group: root
+    mode: "0644"
+  register: glance_quadlet
+  notify: Restart glance
+
+- name: Install the Traefik route to Glance
+  ansible.builtin.template:
+    src: glance-route.yaml.j2
+    dest: "{{ traefik_dynamic_dir }}/glance.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure Glance is running
+  ansible.builtin.systemd:
+    name: glance.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet file is not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and glance_quadlet is changed)

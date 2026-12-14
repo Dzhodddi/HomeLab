@@ -181,6 +181,12 @@ sudo -u homelab podman ps
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
 - **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 
+### `glance` role
+
+- Runs [Glance](https://github.com/glanceapp/glance) as a Quadlet: the home page at `https://<server>:8443/home/`. The bare address `https://<server>:8443/` redirects there
+- **Public, no login:** anyone who can reach port 8443 sees it. So it only shows a **status page** (health checks of every service, GitHub and Telegram) and links to the Grafana dashboards; server details, alerts, containers and visitors stay in Grafana, behind its login
+- Read-only: root-owned config mounted read-only (`roles/glance/files/glance.yml`), read-only container, and no access to the container socket or the host
+
 ### `claude_code` role
 
 Claude Code on the server, driven from the Claude app on your phone or claude.ai/code ([Remote Control](https://code.claude.com/docs/en/remote-control)). The server only connects out, so no port is opened.

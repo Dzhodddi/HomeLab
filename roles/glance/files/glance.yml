@@ -1,0 +1,102 @@
+---
+# Managed by Ansible (roles/glance/files/glance.yml). Local edits are
+# overwritten. Docs: https://github.com/glanceapp/glance/tree/main/docs
+#
+# Public: no login, anyone who reaches port 8443 can see this page. So it
+# only shows up/down checks and links: no alerts, container names, server
+# details or visitors (those stay in Grafana, behind its login).
+#
+# Glance requests each check-url from inside the web-proxy network; it has
+# no access to the container socket or the host. Dollar-brace references
+# are filled in by Glance from the Quadlet's Environment= before it parses
+# this file, comments included: don't write one in a comment.
+
+server:
+  base-url: ${GLANCE_BASE_URL}
+  # Behind Traefik: trust its X-Forwarded-* headers
+  proxied: true
+
+branding:
+  app-name: Homelab
+  hide-footer: true
+
+pages:
+  - name: Home
+    columns:
+      - size: full
+        widgets:
+          # The status page: Glance requests each URL every minute; 200 = OK
+          - type: monitor
+            title: Status
+            cache: 1m
+            sites:
+              # The way visitors come in: systemd's socket, Traefik, Grafana
+              - title: Traefik (entry)
+                url: /grafana/d/homelab-visitors
+                # yamllint disable-line rule:line-length
+                check-url: https://host.containers.internal:${TRAEFIK_HTTPS_PORT}/grafana/api/health
+                allow-insecure: true  # self-signed certificate
+                icon: si:traefikproxy
+                same-tab: true
+              - title: Grafana
+                url: /grafana/
+                check-url: http://grafana:3000/api/health
+                icon: si:grafana
+                same-tab: true
+              - title: Prometheus
+                url: /grafana/d/homelab-host
+                check-url: http://prometheus:9090/-/healthy
+                icon: si:prometheus
+                same-tab: true
+              - title: Alertmanager
+                url: /grafana/
+                check-url: http://alertmanager:9093/-/healthy
+                icon: si:prometheus
+                same-tab: true
+              - title: VictoriaLogs
+                url: /grafana/d/homelab-visitors
+                check-url: http://victorialogs:9428/health
+                icon: si:victoriametrics
+                same-tab: true
+              - title: Alloy
+                url: /grafana/d/homelab-visitors
+                check-url: http://alloy:12345/-/ready
+                icon: si:grafana
+                same-tab: true
+              - title: podman-exporter
+                url: /grafana/d/homelab-containers
+                check-url: http://podman-exporter:9882/metrics
+                icon: si:podman
+                same-tab: true
+              # What the server needs outside: ansible-pull pulls from
+              # GitHub, alerts go out through Telegram
+              - title: GitHub
+                url: https://github.com/Dzhodddi/HomeLab
+                check-url: https://github.com
+                icon: si:github
+              - title: Telegram API
+                url: https://api.telegram.org
+                icon: si:telegram
+
+      - size: small
+        widgets:
+          - type: bookmarks
+            title: Dashboards
+            groups:
+              - title: Grafana
+                same-tab: true
+                links:
+                  - title: Host
+                    url: /grafana/d/homelab-host
+                  - title: Containers
+                    url: /grafana/d/homelab-containers
+                  - title: Visitors
+                    url: /grafana/d/homelab-visitors
+                  - title: GitOps
+                    url: /grafana/d/homelab-gitops
+              - title: GitHub
+                links:
+                  - title: Repository
+                    url: https://github.com/Dzhodddi/HomeLab
+                  - title: Pull requests
+                    url: https://github.com/Dzhodddi/HomeLab/pulls
