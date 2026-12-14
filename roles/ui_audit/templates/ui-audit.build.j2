@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Builds the image from {{ ui_audit_image_dir }}. Ansible restarts this unit
+# when the Containerfile changes; unchanged layers come from the cache.
+[Build]
+ImageTag={{ ui_audit_image }}
+SetWorkingDirectory={{ ui_audit_image_dir }}
+File=Containerfile
+
+[Service]
+# The first build pulls the Playwright base image (about 2 GB)
+TimeoutStartSec=30min

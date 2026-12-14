@@ -30,6 +30,11 @@ scrape_configs:
     static_configs:
       - targets: [traefik:8082]
 
+  # Per-container CPU, RAM, network and disk (roles/podman_exporter)
+  - job_name: podman
+    static_configs:
+      - targets: [podman-exporter:9882]
+
   - job_name: alertmanager
     static_configs:
       - targets: [alertmanager:9093]

@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# One audit run: starts, works, exits. No [Install]: ui-audit.timer starts it.
+[Unit]
+Description=Nightly UI audit (one run)
+
+[Container]
+Image=ui-audit.build
+ContainerName=ui-audit
+# :U hands the volume to the image's non-root user
+Volume=ui-audit-state.volume:/work:U
+Volume={{ ui_audit_config_dir }}:/config:ro
+Secret=ui-audit-claude-token,type=env,target=CLAUDE_CODE_OAUTH_TOKEN
+Secret=ui-audit-gitlab-token,type=env,target=GITLAB_TOKEN
+# Chromium needs more than the default 64 MB of shared memory
+ShmSize=1g
+NoNewPrivileges=true
+DropCapability=ALL
+# Claude's report goes to the journal. Podman's default here (k8s-file)
+# keeps it in a file that --rm deletes when the run ends.
+LogDriver=passthrough
+
+[Service]
+# A job, not a daemon
+Restart=no
+TimeoutStartSec=30min
+RuntimeMaxSec={{ ui_audit_max_runtime }}

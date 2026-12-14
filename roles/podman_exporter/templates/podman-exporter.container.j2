@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Prometheus exporter for Podman containers
+Requires=podman.socket
+After=podman.socket
+
+[Container]
+Image={{ podman_exporter_image }}
+ContainerName=podman-exporter
+# Not published on the host and no Traefik route: only Prometheus scrapes it
+Network={{ traefik_network }}.network
+# podman_user's API socket. It can't be mounted read-only in a useful way:
+# whoever holds it can also manage podman_user's (rootless) containers.
+Volume=/run/user/{{ podman_uid }}/podman/podman.sock:/run/podman/podman.sock
+Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
+# The image runs as nobody (65534): map podman_user to it, so the process
+# inside owns the socket like podman_user does outside
+UserNS=keep-id:uid=65534
+NoNewPrivileges=true
+DropCapability=ALL
+# enhance-metrics: every metric gets the container's name and image, so
+# queries don't have to join podman_container_info
+Exec=--collector.enhance-metrics
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
