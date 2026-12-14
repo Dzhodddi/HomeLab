@@ -147,6 +147,26 @@ sudo -u homelab podman ps
 - Access log: `/var/log/traefik/access.log`, JSON, one line per request, rotated daily (7 days)
 - Metrics per router too (`traefik_router_requests_total{router=...}`), so alerts can watch one route, like the Grafana login
 
+### `crowdsec` role
+
+- Bans attackers automatically. The [CrowdSec](https://www.crowdsec.net/) engine (a rootless Quadlet, like the other services) reads Traefik's access log, read-only, and spots password guessing (401s), scanning (404s on `/.env`, `/wp-login.php`…) and known exploit attempts
+- The firewall bouncer (Debian package `crowdsec-firewall-bouncer`, on the host: only root can change the firewall) fetches the bans every 10 s and drops those IPs on every port, in its own nftables tables (`crowdsec`, `crowdsec6`), next to `host_guard`
+- Bans last 4 hours, then expire on their own. Private IPs (home network, the server itself) are never banned
+- Also blocks IPs from CrowdSec's community blocklist (IPs that attacked other CrowdSec users). In return, the engine reports the IPs it bans here (IP, rule, time) to CrowdSec
+- The engine's API is on `127.0.0.1:8081`, for the bouncer only. Its key is made on the server the first time (`/etc/crowdsec-engine/bouncer.key`, root only), not in the vault
+- `base_blocked_ips` stays for permanent, manual bans
+
+```bash
+# Current bans, and why
+sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec cscli decisions list
+# Unban an IP (e.g. yours, after mistyping a password too often)
+sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec cscli decisions delete --ip 1.2.3.4
+# Ban one by hand for a day
+sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec cscli decisions add --ip 1.2.3.4 --duration 24h
+# Is the bouncer working? (last_pull should be seconds ago)
+sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec cscli bouncers list
+```
+
 ### `prometheus` role
 
 - Installs `prometheus-node-exporter` on the host: CPU, RAM, disk, network and battery

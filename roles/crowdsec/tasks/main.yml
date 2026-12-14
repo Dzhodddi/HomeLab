@@ -1,0 +1,148 @@
+---
+# CrowdSec: the engine (a rootless container, like the other services)
+# reads Traefik's access log and decides bans; the firewall bouncer (a
+# Debian package on the host, as only root can change the firewall) pulls
+# them every 10 s and drops those IPs in its own nftables tables.
+
+- name: Create the engine's config directory
+  ansible.builtin.file:
+    path: "{{ crowdsec_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the Traefik log source
+  ansible.builtin.template:
+    src: acquis-traefik.yaml.j2
+    dest: "{{ crowdsec_dir }}/acquis-traefik.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart crowdsec
+
+# The bouncer's key for the engine's API. Made once, on the server, and kept
+# there: it never leaves the machine, so it doesn't need the vault.
+- name: Create the bouncer key
+  ansible.builtin.copy:
+    dest: "{{ crowdsec_dir }}/bouncer.key"
+    content: >-
+      {{ lookup('ansible.builtin.password', '/dev/null', length=40,
+         chars=['ascii_letters', 'digits']) }}
+    force: false  # keep an existing key
+    owner: root
+    group: root
+    mode: "0600"
+  register: crowdsec_bouncer_key_file
+  no_log: true
+
+- name: Read the bouncer key
+  ansible.builtin.slurp:
+    src: "{{ crowdsec_dir }}/bouncer.key"
+  register: crowdsec_bouncer_key_raw
+  # In --check a new key is not written yet
+  when: not (ansible_check_mode and crowdsec_bouncer_key_file is changed)
+  no_log: true
+
+- name: Remember the bouncer key
+  ansible.builtin.set_fact:
+    crowdsec_bouncer_key: >-
+      {{ crowdsec_bouncer_key_raw.content | default('') | b64decode | trim }}
+  no_log: true
+
+# A Podman secret, not Environment= in the Quadlet: Quadlet files are
+# world-readable, the secret store is readable only by podman_user.
+- name: Store the bouncer key as a Podman secret
+  containers.podman.podman_secret:
+    name: crowdsec-bouncer-key
+    data: "{{ crowdsec_bouncer_key }}"
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  no_log: true
+  notify: Restart crowdsec
+
+- name: Install the CrowdSec Quadlets
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/containers/systemd/users/{{ podman_uid }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - crowdsec-data.volume
+    - crowdsec-config.volume
+    - crowdsec.container
+  register: crowdsec_quadlets
+  notify: Restart crowdsec
+
+- name: Ensure CrowdSec is running
+  ansible.builtin.systemd:
+    name: crowdsec.service
+    scope: user
+    state: started
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and crowdsec_quadlets is changed)
+
+# Apply pending restarts, so the bouncer below talks to the new engine
+- name: Apply pending CrowdSec restarts
+  ansible.builtin.meta: flush_handlers
+
+# The first start downloads the hub's rules, which takes a while
+- name: Wait for the engine's API
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ crowdsec_lapi_port }}/health"
+  register: crowdsec_health
+  until: crowdsec_health.status == 200
+  retries: 30
+  delay: 5
+  check_mode: false  # Read-only
+  when: not (ansible_check_mode and crowdsec_quadlets is changed)
+
+- name: Install the firewall bouncer
+  ansible.builtin.apt:
+    name: crowdsec-firewall-bouncer
+    cache_valid_time: 86400  # 1 day
+  register: crowdsec_bouncer_package
+
+- name: Configure the firewall bouncer
+  ansible.builtin.template:
+    src: crowdsec-firewall-bouncer.yaml.local.j2
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true  # holds the key
+  notify: Restart crowdsec-firewall-bouncer
+
+- name: Create the bouncer's systemd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/crowdsec-firewall-bouncer.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Restart the bouncer if it fails
+  ansible.builtin.template:
+    src: bouncer-restart.conf.j2
+    dest: /etc/systemd/system/crowdsec-firewall-bouncer.service.d/restart.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart crowdsec-firewall-bouncer
+
+- name: Ensure the firewall bouncer is running
+  ansible.builtin.systemd:
+    name: crowdsec-firewall-bouncer.service
+    state: started
+    enabled: true
+    daemon_reload: true
+  # In --check the package is not installed, so the unit doesn't exist yet
+  when: not (ansible_check_mode and crowdsec_bouncer_package is changed)

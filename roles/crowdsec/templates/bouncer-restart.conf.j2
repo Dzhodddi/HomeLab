@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# Debian's unit has no Restart=: at boot the bouncer can start before the
+# engine (a user service) is up, fail, and stay down with no bans applied.
+[Service]
+Restart=on-failure
+RestartSec=15s
+
+[Unit]
+StartLimitIntervalSec=0

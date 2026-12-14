@@ -8,6 +8,7 @@
     - gitops
     - podman  # before any role that runs containers
     - traefik
+    - crowdsec  # after traefik: reads its access log
     - prometheus
     - podman_exporter
     - alertmanager

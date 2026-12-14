@@ -1,0 +1,19 @@
+---
+- name: Restart crowdsec
+  ansible.builtin.systemd:
+    name: crowdsec.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist yet
+  when: not (ansible_check_mode and crowdsec_quadlets is changed)
+
+- name: Restart crowdsec-firewall-bouncer
+  ansible.builtin.systemd:
+    name: crowdsec-firewall-bouncer.service
+    state: restarted
+    daemon_reload: true

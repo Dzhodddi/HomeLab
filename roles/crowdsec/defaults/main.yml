@@ -1,0 +1,13 @@
+---
+crowdsec_image: docker.io/crowdsecurity/crowdsec:v1.8.3
+# Detection rules from the CrowdSec hub, installed when the container
+# starts. crowdsecurity/linux comes with the image and brings the
+# whitelist that never bans private IPs (home network, the server itself).
+crowdsec_collections:
+  - crowdsecurity/traefik              # parses Traefik's JSON access log
+  - crowdsecurity/base-http-scenarios  # brute force, scanning, probing
+  - crowdsecurity/http-cve             # known exploit attempts
+# The engine's API, for the firewall bouncer on the host only
+crowdsec_lapi_port: 8081
+# Root-owned files for the container (read-only) and the bouncer key
+crowdsec_dir: /etc/crowdsec-engine

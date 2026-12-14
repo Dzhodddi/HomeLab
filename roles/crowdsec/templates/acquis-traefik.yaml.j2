@@ -1,0 +1,7 @@
+---
+# {{ ansible_managed }}
+# Traefik's access log (JSON, one request per line), mounted read-only
+filenames:
+  - /var/log/traefik/access.log
+labels:
+  type: traefik

@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Merged over the package's crowdsec-firewall-bouncer.yaml
+mode: nftables
+api_url: http://127.0.0.1:{{ crowdsec_lapi_port }}/
+api_key: {{ crowdsec_bouncer_key }}
