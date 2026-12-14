@@ -155,6 +155,9 @@ sudo -u homelab podman ps
 - Also blocks IPs from CrowdSec's community blocklist (IPs that attacked other CrowdSec users). In return, the engine reports the IPs it bans here (IP, rule, time) to CrowdSec
 - The engine's API is on `127.0.0.1:8081`, for the bouncer only. Its key is made on the server the first time (`/etc/crowdsec-engine/bouncer.key`, root only), not in the vault
 - `base_blocked_ips` stays for permanent, manual bans
+- On the shared network, so Prometheus scrapes its metrics (`crowdsec:6060`). Its API there needs the key too
+- **Homelab → CrowdSec** dashboard: IPs banned now, the community blocklist, detections by rule, whether the bouncer enforces the bans, and log lines read
+- Alerts (Telegram): `CrowdSecBanned` when it bans someone (which rule; the command to see the IP), `CrowdSecBouncerNotPulling` when bans aren't enforced, `CrowdSecNotReadingLogs` when it lost Traefik's log, `CrowdSecBlocklistStale` when the community blocklist hasn't updated for 6 hours. The engine being down is `TargetDown`
 
 ```bash
 # Current bans, and why

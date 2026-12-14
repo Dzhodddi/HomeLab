@@ -5,6 +5,9 @@ Description=CrowdSec security engine
 [Container]
 Image={{ crowdsec_image }}
 ContainerName=crowdsec
+# On the shared network so Prometheus can scrape its metrics (crowdsec:6060).
+# Its API there needs a key, like on the published port.
+Network={{ traefik_network }}.network
 # The engine's API on the host's loopback only, for the firewall bouncer.
 # Nothing else is published, and it has no Traefik route.
 PublishPort=127.0.0.1:{{ crowdsec_lapi_port }}:8080
