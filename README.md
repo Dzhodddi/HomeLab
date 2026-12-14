@@ -176,6 +176,7 @@ sudo -u homelab podman ps
 - Data sources (Prometheus, VictoriaLogs) and dashboards come from `roles/grafana/files/provisioning/`
 - Plugins in `grafana_plugins` (pinned) are installed at start
 - **Homelab → Visitors** dashboard: who (IP), where (path), with what (user agent), 404 scanners, every request. **Traffic from** defaults to Internet, hiding your own browsing from the home network
+- **Homelab → Host** dashboard: CPU (by mode, per core, load, temperature), RAM (used, cache, free) and disk (space per filesystem, busy time, throughput, IOPS). Colours and dashed lines match the alert thresholds
 
 ### `claude_code` role
 
@@ -200,6 +201,22 @@ The next `ansible-pull` run (or `sudo systemctl start ansible-pull`) starts Remo
 ```bash
 sudo -iu dev tmux attach -t claude                  # watch it (Ctrl-b d to leave)
 sudo systemctl --user -M dev@ status claude-remote  # service status
+```
+
+### `ui_audit` role
+
+Every night, a container with Claude Code, Playwright and `glab` checks the FidoSmartUkma sites for sloppy UI, fixes one issue and opens a GitLab merge request with before/after screenshots. You review and merge every MR.
+
+- Runs as the `uiaudit` user, separate from `homelab` and `dev`: its own Podman secrets and containers, no password, no shell, no SSH
+- The image is built on the server from `roles/ui_audit/files/image/` (Quadlet `.build`); a version change there rebuilds it on the next run of Ansible
+- `PROMPT.md` (from `templates/PROMPT.md.j2`) is mounted read-only: changing the prompt is a PR, not a rebuild
+- Tokens from the vault, as Podman secrets: `vault_ui_audit_claude_token` (`claude setup-token`) and `vault_ui_audit_gitlab_token` (group access token: `api`, `write_repository`, Developer)
+- `ui-audit.timer` runs it at 00:00 Kyiv time, only when `ui_audit_enabled` is true. Each run stops after `ui_audit_max_runtime`
+
+```bash
+sudo systemctl --user -M uiaudit@ start ui-audit       # one run now
+sudo journalctl _SYSTEMD_USER_UNIT=ui-audit.service -f       # watch it
+sudo journalctl _SYSTEMD_USER_UNIT=ui-audit-build.service  # image build
 ```
 
 ## Repo layout

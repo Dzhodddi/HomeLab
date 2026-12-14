@@ -1,0 +1,17 @@
+---
+# In the background: the first build pulls about 2 GB, and ansible-pull
+# shouldn't wait for it. Follow it with
+# sudo journalctl _SYSTEMD_USER_UNIT=ui-audit-build.service
+- name: Rebuild the ui-audit image
+  ansible.builtin.systemd:
+    name: ui-audit-build.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+    no_block: true
+  become: true
+  become_user: "{{ ui_audit_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ui_audit_uid }}"
+  # In --check the Quadlet files are not written, so the unit doesn't exist
+  when: not (ansible_check_mode and ui_audit_quadlets is changed)

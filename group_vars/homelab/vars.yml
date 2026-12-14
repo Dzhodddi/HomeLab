@@ -4,6 +4,9 @@
 grafana_admin_password: "{{ vault_grafana_admin_password }}"
 grafana_viewer_password: "{{ vault_grafana_viewer_password }}"
 telegram_bot_token: "{{ vault_telegram_bot_token }}"
+# Empty until added to the vault: roles/ui_audit skips them until then
+ui_audit_claude_token: "{{ vault_ui_audit_claude_token | default('') }}"
+ui_audit_gitlab_token: "{{ vault_ui_audit_gitlab_token | default('') }}"
 
 # Not a secret: useless without the bot token. Group and channel IDs
 # start with -100.

@@ -1,0 +1,33 @@
+# Nightly UI audit: Claude Code drives Playwright and glab. Built on the
+# server by the ui-audit.build Quadlet; change a version here and the next
+# ansible-pull run rebuilds it.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
+
+# The playwright package must match the browsers in the base image
+ARG PLAYWRIGHT_VERSION=1.65.2
+ARG CLAUDE_CODE_VERSION=2.1.346
+ARG GLAB_VERSION=1.138.0
+ARG GLAB_SHA256=d6ed875a6dcb6daf4e333e17b22dbb423c364cc6565c5e96aad852f8a78625c3
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git curl ca-certificates \
+ && curl -fsSLo /tmp/glab.deb \
+    "https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION}/downloads/glab_${GLAB_VERSION}_linux_amd64.deb" \
+ && echo "${GLAB_SHA256}  /tmp/glab.deb" | sha256sum -c - \
+ && apt-get install -y /tmp/glab.deb \
+ && rm -rf /tmp/glab.deb /var/lib/apt/lists/*
+
+RUN npm install -g \
+    "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+    "playwright@${PLAYWRIGHT_VERSION}" \
+ && npm cache clean --force
+
+# Updates come from rebuilding the image, not from the CLI updating itself
+ENV DISABLE_AUTOUPDATER=1
+
+COPY ui-audit-run /usr/local/bin/ui-audit-run
+
+# The base image's non-root user
+USER pwuser
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/ui-audit-run"]

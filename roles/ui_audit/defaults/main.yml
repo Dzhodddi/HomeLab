@@ -1,0 +1,17 @@
+---
+# Runs as its own user: its Podman secrets and containers are separate from
+# homelab's (Grafana, Telegram) and dev's (your Claude login).
+ui_audit_user: uiaudit
+# Off until the prompt is ready (PR 2); a run can still be started by hand
+ui_audit_enabled: false
+ui_audit_schedule: "*-*-* 00:00:00 Europe/Kyiv"
+# Hard stop for one run
+ui_audit_max_runtime: 2h
+# Built on the server from files/image (ui-audit.build Quadlet)
+ui_audit_image: localhost/ui-audit:latest
+ui_audit_image_dir: /etc/ui-audit/image
+# PROMPT.md, mounted read-only at /config
+ui_audit_config_dir: /etc/ui-audit/config
+# ui_audit_claude_token (`claude setup-token`) and ui_audit_gitlab_token
+# come from the vault via group_vars/homelab/vars.yml. Empty until you add
+# them: the role then skips the Podman secrets, and a run fails fast.
