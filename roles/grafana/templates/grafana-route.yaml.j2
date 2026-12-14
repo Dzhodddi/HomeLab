@@ -8,12 +8,28 @@ http:
       entryPoints: [websecure]
       tls: {}
 
-    # Password attempts: the login form POSTs here. Opening the login page
-    # (GET) and the rest of Grafana go through the router above, unlimited.
+    # Password attempts, part 1: the login form POSTs here. Opening the login
+    # page (GET) and the rest of Grafana go through the router above,
+    # unlimited. Grafana also logs in on /grafana/login/, and Traefik cleans
+    # // to / but keeps an encoded slash (%2f) as is, so any mix of trailing
+    # slashes counts: an exact Path() let 2,700 guesses through.
     grafana-login:
-      rule: "Method(`POST`) && Path(`/grafana/login`)"
+      rule: "Method(`POST`) && PathRegexp(`^/grafana/login(/|%2[fF])*$`)"
       # Above the catch-all router, whatever the rule lengths
       priority: 100
+      service: grafana
+      middlewares: [grafana-login-ratelimit]
+      entryPoints: [websecure]
+      tls: {}
+
+    # Password attempts, part 2: a login and password sent with any API
+    # request (HTTP Basic auth) is checked like a login. Ansible's own calls
+    # (2 to 5 a run, from the server itself) stay well under the limit.
+    grafana-basic-auth:
+      rule: >-
+        PathPrefix(`/grafana/`)
+        && HeaderRegexp(`Authorization`, `(?i)^\s*basic\s`)
+      priority: 90
       service: grafana
       middlewares: [grafana-login-ratelimit]
       entryPoints: [websecure]
