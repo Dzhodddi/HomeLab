@@ -30,6 +30,7 @@ Exec=--log.level=INFO \
      --entrypoints.websecure.address=:443 \
      --entrypoints.metrics.address=:8082 \
      --metrics.prometheus.entrypoint=metrics \
+     --metrics.prometheus.addRoutersLabels=true \
      --providers.file.directory=/etc/traefik/dynamic \
      --providers.file.watch=true
 

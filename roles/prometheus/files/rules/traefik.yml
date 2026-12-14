@@ -14,3 +14,59 @@ groups:
           summary: >-
             {{ $labels.service }}: {{ $value | humanize }}% of requests
             fail (5xx)
+
+  # Password guessing on Grafana's login form. Only the grafana-login router
+  # (POST /grafana/login, roles/grafana) counts: a 429 is an attempt the rate
+  # limit blocked, a 401 a wrong login or password. Needs Traefik's
+  # --metrics.prometheus.addRoutersLabels. Metrics have no IPs: the Visitors
+  # dashboard has them.
+  #
+  # Traefik creates a counter on its first request, already holding the
+  # count, and increase() can't see that first jump: a single burst would
+  # read as 0. So a counter that didn't exist at the start of the window
+  # counts with its whole value (Traefik's counters start at 0).
+  - name: grafana-login
+    rules:
+      # Someone hits the limit over and over: guessing faster than a person
+      # types. A person who mistypes a few times stays under 10.
+      - alert: GrafanaLoginRateLimited
+        expr: >-
+          sum(
+            increase(traefik_router_requests_total{
+              router="grafana-login@file", code="429"}[15m])
+              and traefik_router_requests_total{
+              router="grafana-login@file", code="429"} offset 15m
+            or traefik_router_requests_total{
+              router="grafana-login@file", code="429"}
+              unless traefik_router_requests_total{
+              router="grafana-login@file", code="429"} offset 15m
+          ) >= 10
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            Grafana login: {{ $value | humanize }} attempts blocked by the
+            rate limit in 15 minutes
+          description: &who >-
+            Someone is guessing passwords. To see who: Grafana, Homelab,
+            Visitors; look for POST /grafana/login in the request list.
+
+      # Slow guessing that stays under the limit (5 a minute is up to 300
+      # an hour)
+      - alert: GrafanaLoginFailures
+        expr: >-
+          sum(
+            increase(traefik_router_requests_total{
+              router="grafana-login@file", code="401"}[1h])
+              and traefik_router_requests_total{
+              router="grafana-login@file", code="401"} offset 1h
+            or traefik_router_requests_total{
+              router="grafana-login@file", code="401"}
+              unless traefik_router_requests_total{
+              router="grafana-login@file", code="401"} offset 1h
+          ) >= 20
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            Grafana login: {{ $value | humanize }} wrong passwords in the
+            last hour
+          description: *who
