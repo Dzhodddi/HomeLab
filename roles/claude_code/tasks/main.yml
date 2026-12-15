@@ -94,3 +94,7 @@
     XDG_RUNTIME_DIR: "/run/user/{{ claude_code_uid }}"
   # In --check the user and unit don't exist yet
   when: not (ansible_check_mode and claude_code_unit is changed)
+
+# Always included, so switching a key off also deletes it
+- name: Give Claude its keys
+  ansible.builtin.include_tasks: secrets.yml

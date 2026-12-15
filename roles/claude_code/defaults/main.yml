@@ -18,3 +18,17 @@ claude_code_packages:
   - curl
   - build-essential
   - python3
+
+# Keys for Claude, in {{ claude_code_home }}/.secrets (only dev can read it).
+# Off by default: they give dev more than the "no vault" promise above.
+# Telegram: a copy of the Alertmanager bot token (vault), so Claude can send
+# you files. Anyone holding it can message as the bot and read what is sent
+# to it, so it is only as safe as the dev account.
+claude_code_telegram_token: false
+# Grafana: a Viewer service-account token Claude uses to read alerts, metrics
+# and logs. Read-only; created through the API and replaced when it expires
+# or stops working. Delete the "claude" service account in Grafana to revoke.
+claude_code_grafana_token: false
+claude_code_grafana_token_ttl: 7776000  # 90 days, in seconds
+claude_code_grafana_account: claude
+claude_code_secrets_dir: "{{ claude_code_home }}/.secrets"
