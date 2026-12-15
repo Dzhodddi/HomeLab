@@ -220,7 +220,7 @@ sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec 
 
 Claude Code on the server, driven from the Claude app on your phone or claude.ai/code ([Remote Control](https://code.claude.com/docs/en/remote-control)). The server only connects out, so no port is opened.
 
-- Runs as the `dev` user: no password, no sudo, no SSH, no access to the containers or the vault
+- Runs as the `dev` user: no password, no sudo, no SSH, no access to the containers or the vault (except the two keys below, if you switch them on)
 - Works in `/home/dev/src`; clone your repos there
 - Installs Claude Code with the native installer (it then updates itself) plus `git`, `gh`, `tmux`, `ripgrep`, `jq`, build tools
 - `claude-remote.service` (a `dev` user unit) keeps `claude remote-control` running inside tmux, restarted if it exits
@@ -240,6 +240,15 @@ The next `ansible-pull` run (or `sudo systemctl start ansible-pull`) starts Remo
 sudo -iu dev tmux attach -t claude                  # watch it (Ctrl-b d to leave)
 sudo systemctl --user -M dev@ status claude-remote  # service status
 ```
+
+Optional keys, in `/home/dev/.secrets` (folder `0700`, files `0600`, owned by `dev`). Switch them on or off in `group_vars/homelab/vars.yml`; switching one off deletes its file.
+
+| Variable | File | What Claude can do with it |
+|---|---|---|
+| `claude_code_telegram_token` | `telegram-bot-token` | Send you files and messages through the Alertmanager bot (a copy of `vault_telegram_bot_token`). Whoever holds it can also message as the bot and read what is sent to it. |
+| `claude_code_grafana_token` | `grafana-token` | Read dashboards, metrics, logs and alert state through Grafana. Token of the `claude` service account, role Viewer (no edits). It lasts 90 days (`claude_code_grafana_token_ttl`); the next run makes a new one when it expires or stops working. |
+
+To revoke the Grafana token at once, delete the `claude` service account in Grafana → Administration → Service accounts. The next run recreates it only while the switch is on.
 
 ### `ui_audit` role
 
