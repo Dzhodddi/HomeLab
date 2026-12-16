@@ -4,3 +4,6 @@ prometheus_retention: 30d
 prometheus_scrape_interval: 30s
 # Root-owned, mounted read-only: config changes only through Git
 prometheus_config_dir: /etc/prometheus
+# dev (Claude Code) may serve its own metrics on this host port; scraped as
+# job "dev", which TargetDown ignores (it is dev's business, not the server's)
+prometheus_dev_metrics_port: 9101
