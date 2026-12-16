@@ -51,3 +51,11 @@ scrape_configs:
   - job_name: crowdsec
     static_configs:
       - targets: [crowdsec:6060]
+
+  # Metrics the dev user (Claude Code, roles/claude_code) serves itself on
+  # the host. The firewall keeps the port off the network.
+  - job_name: dev
+    static_configs:
+      - targets: ["host.containers.internal:{{ prometheus_dev_metrics_port }}"]
+        labels:
+          instance: {{ inventory_hostname }}

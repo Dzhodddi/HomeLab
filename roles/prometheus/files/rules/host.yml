@@ -2,8 +2,9 @@
 groups:
   - name: host
     rules:
+      # Not job "dev": metrics the dev user serves itself, which may be off
       - alert: TargetDown
-        expr: up == 0
+        expr: up{job!="dev"} == 0
         for: 5m
         labels: {severity: critical}
         annotations:

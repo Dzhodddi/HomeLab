@@ -174,6 +174,7 @@ sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec 
 
 - Installs `prometheus-node-exporter` on the host: CPU, RAM, disk, network and battery
 - Runs Prometheus as a Quadlet: scrapes itself, node-exporter and Traefik every 30s, keeps 30 days
+- Also scrapes job `dev`: whatever the `dev` user serves on host port 9101 (`prometheus_dev_metrics_port`), its own metrics. Dropped from the network by the firewall; `TargetDown` ignores it
 - No port and no route: only Grafana queries it
 - Alert rules in `roles/prometheus/files/rules/`: target down, on battery, battery low, CPU, RAM, disk, temperature, Traefik 5xx
 
@@ -224,6 +225,7 @@ Claude Code on the server, driven from the Claude app on your phone or claude.ai
 - Works in `/home/dev/src`; clone your repos there
 - Installs Claude Code with the native installer (it then updates itself) plus `git`, `gh`, `tmux`, `ripgrep`, `jq`, build tools
 - `claude-remote.service` (a `dev` user unit) keeps `claude remote-control` running inside tmux, restarted if it exits
+- May serve its own metrics on host port 9101, which Prometheus scrapes as job `dev` (see the `prometheus` role)
 
 One-time login (needs a Claude subscription). On the server, from your own account:
 
