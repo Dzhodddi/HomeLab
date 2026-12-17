@@ -249,6 +249,7 @@ Optional keys, in `/home/dev/.secrets` (folder `0700`, files `0600`, owned by `d
 |---|---|---|
 | `claude_code_telegram_token` | `telegram-bot-token` | Send you files and messages through the Alertmanager bot (a copy of `vault_telegram_bot_token`). Whoever holds it can also message as the bot and read what is sent to it. |
 | `claude_code_grafana_token` | `grafana-token` | Read dashboards, metrics, logs and alert state through Grafana. Token of the `claude` service account, role Viewer (no edits). It lasts 90 days (`claude_code_grafana_token_ttl`); the next run makes a new one when it expires or stops working. |
+| `claude_code_gitlab_token` | `gitlab-audit-token` | Push `ui-audit/…` branches and open MRs on GitLab, like the nightly UI audit (a copy of `vault_ui_audit_gitlab_token`). Fine-grained: it can't merge, approve, protect or delete. It also lets this Claude act as the audit bot, so switch it off when it isn't needed. |
 
 To revoke the Grafana token at once, delete the `claude` service account in Grafana → Administration → Service accounts. The next run recreates it only while the switch is on.
 

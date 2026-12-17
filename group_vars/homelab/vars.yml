@@ -13,7 +13,9 @@ ui_audit_gitlab_token: "{{ vault_ui_audit_gitlab_token | default('') }}"
 alertmanager_telegram_chat_id: -1001957681155
 
 # Keys for Claude (user dev), see roles/claude_code/defaults/main.yml:
-# the bot token so it can send you clips and files, and a read-only Grafana
-# token so it can check alerts and logs. Set to false to take them back.
+# the bot token so it can send you clips and files, a read-only Grafana
+# token so it can check alerts and logs, and the UI audit's GitLab token so
+# it can push ui-audit branches and open MRs. Set to false to take them back.
 claude_code_telegram_token: true
 claude_code_grafana_token: true
+claude_code_gitlab_token: true
