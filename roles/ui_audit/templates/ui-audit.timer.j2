@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 # Enabled only for {{ ui_audit_user }}, and only when ui_audit_enabled is true
 [Unit]
-Description=Nightly UI audit
+Description=UI audit, on a schedule
 
 [Timer]
 OnCalendar={{ ui_audit_schedule }}

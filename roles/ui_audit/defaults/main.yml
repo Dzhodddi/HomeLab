@@ -2,10 +2,12 @@
 # Runs as its own user: its Podman secrets and containers are separate from
 # homelab's (Grafana, Telegram) and dev's (your Claude login).
 ui_audit_user: uiaudit
-# Off until a run started by hand has opened a good MR; a run can always
-# be started by hand
-ui_audit_enabled: false
-ui_audit_schedule: "*-*-* 00:00:00 Europe/Kyiv"
+# On: the dry run's MR (faculty-sites-markup !65) looked right. Set to
+# false to stop the timer; a run can always be started by hand
+ui_audit_enabled: true
+# Twice a day. A site with an open ui-audit MR is skipped, so this opens at
+# most one MR per site until you review it
+ui_audit_schedule: "*-*-* 06,19:00:00 Europe/Kyiv"
 # Hard stop for one run, and the time the prompt asks Claude to finish in
 ui_audit_max_runtime: 2h
 ui_audit_target_runtime: 1 hour
