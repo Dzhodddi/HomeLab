@@ -29,6 +29,11 @@ claude_code_telegram_token: false
 # and logs. Read-only; created through the API and replaced when it expires
 # or stops working. Delete the "claude" service account in Grafana to revoke.
 claude_code_grafana_token: false
+# GitLab: a copy of the UI audit's token (vault_ui_audit_gitlab_token), so
+# Claude can push ui-audit branches and open MRs, e.g. a draft from a dry
+# run. Fine-grained: no merge, approve, protect or delete. It also undoes the
+# split between dev and uiaudit for this one key, so turn it off when done.
+claude_code_gitlab_token: false
 claude_code_grafana_token_ttl: 7776000  # 90 days, in seconds
 claude_code_grafana_account: claude
 claude_code_secrets_dir: "{{ claude_code_home }}/.secrets"
