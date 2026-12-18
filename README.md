@@ -261,6 +261,7 @@ Twice a day, a container with Claude Code, Playwright and `glab` checks the Fido
 - The image is built on the server from `roles/ui_audit/files/image/` (Quadlet `.build`); a version change there rebuilds it on the next run of Ansible
 - `PROMPT.md` (from `templates/PROMPT.md.j2`) is mounted read-only: changing the prompt is a PR, not a rebuild
 - The sites it checks are `ui_audit_sites` in `defaults/main.yml`: repo, branch, how to install, serve and build, and which pages to check. A site must run in the image (Node and Python, no Java, no login)
+- Reports each run to Telegram (`ui_audit_telegram_chat_id`; empty turns it off): the bot's short report, and from `ui-audit-failed.service` (`OnFailure=`) a message when a run fails or is stopped at `ui_audit_max_runtime`. Uses the Alertmanager bot's token, as Podman secret `ui-audit-telegram-token`
 - At most one open MR per site (branches `ui-audit/…`, label `ui-audit`): a site with one waiting for review is skipped. Notes on what it found, fixed or rejected stay in the `ui-audit-state` volume (`/work/state/notes.md`)
 - Tokens from the vault, as Podman secrets: `vault_ui_audit_claude_token` (`claude setup-token`) and `vault_ui_audit_gitlab_token` (fine-grained personal access token for the audited projects: read code and MRs, push branches, open MRs, upload files; no merge, approve, protect or delete)
 - `ui-audit.timer` runs it at 06:00 and 19:00 Kyiv time (`ui_audit_schedule`), only when `ui_audit_enabled` is true. Each run stops after `ui_audit_max_runtime`

@@ -11,6 +11,9 @@ ui_audit_schedule: "*-*-* 06,19:00:00 Europe/Kyiv"
 # Hard stop for one run, and the time the prompt asks Claude to finish in
 ui_audit_max_runtime: 2h
 ui_audit_target_runtime: 1 hour
+# Telegram chat for each run's report and for failed runs. Empty: off. Uses
+# the Alertmanager bot (telegram_bot_token from the vault).
+ui_audit_telegram_chat_id: ""
 # Built on the server from files/image (ui-audit.build Quadlet)
 ui_audit_image: localhost/ui-audit:latest
 ui_audit_image_dir: /etc/ui-audit/image
