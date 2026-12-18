@@ -40,7 +40,9 @@ ui_audit_sites:
     notes: >-
       Angular 17 with Bootstrap 5; content is written into the templates.
       Warnings about the Node version, the bundle budget or
-      $container-max-widths are known and not errors.
+      $container-max-widths are known and not errors. The cookie banner
+      (#cookie-banner) is fixed to the bottom of every page and covers the
+      footer: hide it before screenshots.
   - name: vstup
     project: ukma/vstup-markup
     branch: master
