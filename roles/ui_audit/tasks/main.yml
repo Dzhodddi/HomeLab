@@ -69,6 +69,8 @@
   loop:
     - {name: ui-audit-claude-token, data: "{{ ui_audit_claude_token }}"}
     - {name: ui-audit-gitlab-token, data: "{{ ui_audit_gitlab_token }}"}
+    - name: ui-audit-telegram-token
+      data: "{{ telegram_bot_token if ui_audit_telegram_chat_id else '' }}"
   loop_control:
     label: "{{ item.name }}"
   become: true
@@ -106,6 +108,17 @@
     mode: "0644"
   register: ui_audit_timer
 
+# Started by ui-audit.service's OnFailure= when a run fails or hits
+# ui_audit_max_runtime: a crashed run can't report anything itself
+- name: Install the failed-run message
+  ansible.builtin.template:
+    src: ui-audit-failed.service.j2
+    dest: /etc/systemd/user/ui-audit-failed.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: ui_audit_failed_unit
+
 - name: Turn the nightly timer on or off
   ansible.builtin.systemd:
     name: ui-audit.timer
@@ -119,4 +132,5 @@
     XDG_RUNTIME_DIR: "/run/user/{{ ui_audit_uid }}"
   # In --check the user and units don't exist yet
   when: not (ansible_check_mode and (ui_audit_timer is changed
+             or ui_audit_failed_unit is changed
              or ui_audit_user_created is changed))

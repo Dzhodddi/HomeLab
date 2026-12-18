@@ -1,7 +1,10 @@
 # {{ ansible_managed }}
 # One audit run: starts, works, exits. No [Install]: ui-audit.timer starts it.
 [Unit]
-Description=Nightly UI audit (one run)
+Description=UI audit (one run)
+{% if ui_audit_telegram_chat_id %}
+OnFailure=ui-audit-failed.service
+{% endif %}
 
 [Container]
 Image=ui-audit.build
@@ -11,6 +14,10 @@ Volume=ui-audit-state.volume:/work:U
 Volume={{ ui_audit_config_dir }}:/config:ro
 Secret=ui-audit-claude-token,type=env,target=CLAUDE_CODE_OAUTH_TOKEN
 Secret=ui-audit-gitlab-token,type=env,target=GITLAB_TOKEN
+{% if ui_audit_telegram_chat_id %}
+Secret=ui-audit-telegram-token,type=env,target=TELEGRAM_BOT_TOKEN
+Environment=TELEGRAM_CHAT_ID={{ ui_audit_telegram_chat_id }}
+{% endif %}
 # Chromium needs more than the default 64 MB of shared memory
 ShmSize=1g
 NoNewPrivileges=true

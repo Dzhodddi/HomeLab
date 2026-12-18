@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+# Started by ui-audit.service's OnFailure=: tells Telegram that a run failed
+# or was stopped at ui_audit_max_runtime. Sends with the audit image's curl,
+# so the bot token stays a Podman secret.
+[Unit]
+Description=Tell Telegram that a UI audit run failed
+
+[Service]
+Type=oneshot
+# systemd sets MONITOR_* for OnFailure= units; -e passes them through.
+# $$ and %% are a literal $ and % for the shell inside the container.
+ExecStart=/usr/bin/podman run --rm \
+  --secret ui-audit-telegram-token,type=env,target=TELEGRAM_BOT_TOKEN \
+  -e MONITOR_SERVICE_RESULT -e MONITOR_EXIT_CODE -e MONITOR_EXIT_STATUS \
+  -e TELEGRAM_CHAT_ID={{ ui_audit_telegram_chat_id }} \
+  --entrypoint /bin/sh {{ ui_audit_image }} -c '\
+    curl -s -o /dev/null -w "%%{http_code}\n" \
+      "https://api.telegram.org/bot$${TELEGRAM_BOT_TOKEN}/sendMessage" \
+      --form-string chat_id="$${TELEGRAM_CHAT_ID}" \
+      --form-string text="UI audit run failed: $${MONITOR_SERVICE_RESULT} ($${MONITOR_EXIT_CODE} $${MONITOR_EXIT_STATUS}). Log: sudo journalctl _SYSTEMD_USER_UNIT=ui-audit.service -n 50"'

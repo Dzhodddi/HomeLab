@@ -11,6 +11,8 @@ ui_audit_gitlab_token: "{{ vault_ui_audit_gitlab_token | default('') }}"
 # Not a secret: useless without the bot token. Group and channel IDs
 # start with -100.
 alertmanager_telegram_chat_id: -1001957681155
+# Your private chat with the bot: UI audit reports and failed runs
+ui_audit_telegram_chat_id: "625877100"
 
 # Keys for Claude (user dev), see roles/claude_code/defaults/main.yml:
 # the bot token so it can send you clips and files, a read-only Grafana
