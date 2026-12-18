@@ -10,7 +10,7 @@ ui_audit_enabled: true
 ui_audit_schedule: "*-*-* 06,19:00:00 Europe/Kyiv"
 # Hard stop for one run, and the time the prompt asks Claude to finish in
 ui_audit_max_runtime: 2h
-ui_audit_target_runtime: 1 hour
+ui_audit_target_runtime: 90 minutes
 # Telegram chat for each run's report and for failed runs. Empty: off. Uses
 # the Alertmanager bot (telegram_bot_token from the vault).
 ui_audit_telegram_chat_id: ""
@@ -42,7 +42,12 @@ ui_audit_sites:
       Warnings about the Node version, the bundle budget or
       $container-max-widths are known and not errors. The cookie banner
       (#cookie-banner) is fixed to the bottom of every page and covers the
-      footer: hide it before screenshots.
+      footer: hide it before screenshots. Found by hand on 2026-12-19, not
+      yet fixed: white text on .badge.bg-warning and .bg-info (contrast
+      1.6-2.0, the disciplines components; $badge-color is white for every
+      badge); blue .text-primary numbers on the dark cards on /programs
+      (2.9); links under 24 px high on phones (breadcrumbs, tag badges,
+      footer menu); white text on .badge.bg-primary tags (4.3).
   - name: vstup
     project: ukma/vstup-markup
     branch: master
@@ -54,4 +59,8 @@ ui_audit_sites:
     notes: >-
       Static HTML with no build. Asset paths start with /, so serve it from
       the repo root. index.html is very long: screenshot sections, not the
-      whole page.
+      whole page. CSS is compiled from assets/scss into assets/css/main.css
+      by an old Sass setup: change the .scss and mirror the change in
+      main.css by hand; don't recompile it. Found by hand on 2026-12-19, not
+      yet fixed: grey helper text (.supplement-text, .mini-card__subtitle)
+      at contrast 3.1-3.2; faculty taxonomy colours on light grey (3.9).
