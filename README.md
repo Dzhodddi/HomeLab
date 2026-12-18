@@ -255,7 +255,7 @@ To revoke the Grafana token at once, delete the `claude` service account in Graf
 
 ### `ui_audit` role
 
-Twice a day, a container with Claude Code, Playwright and `glab` checks the FidoSmartUkma sites for sloppy UI, fixes one issue and opens a GitLab merge request with before/after screenshots. You review and merge every MR.
+Twice a day, a container with Claude Code, Playwright and `glab` checks the FidoSmartUkma sites for sloppy UI, fixes one kind of problem everywhere it appears and opens a GitLab merge request with before/after screenshots. You review and merge every MR.
 
 - Runs as the `uiaudit` user, separate from `homelab` and `dev`: its own Podman secrets and containers, no password, no shell, no SSH
 - The image is built on the server from `roles/ui_audit/files/image/` (Quadlet `.build`); a version change there rebuilds it on the next run of Ansible
