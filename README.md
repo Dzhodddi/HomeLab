@@ -189,7 +189,7 @@ sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec 
 ### `alertmanager` role
 
 - Runs Alertmanager as a Quadlet and sends alerts (and when they resolve) to Telegram
-- Bot token from the vault (`vault_telegram_bot_token`), chat ID in `group_vars/homelab/vars.yml`
+- Bot token from the vault (`vault_telegram_bot_token`); alerts go to your private chat with the bot (`telegram_private_chat_id` in `group_vars/homelab/vars.yml`)
 - It runs on the server, so it can't report the server itself being off or offline
 
 ### `victorialogs` role
