@@ -220,7 +220,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(rate(cs_lapi_bouncer_requests_total{bouncer=\"firewall\"}[5m])) or vector(0)) * 60",
+          "expr": "(sum(rate(cs_lapi_bouncer_requests_total{bouncer=~\"firewall(@.*)?\"}[5m])) or vector(0)) * 60",
           "instant": true,
           "range": false
         }
