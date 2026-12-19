@@ -9,10 +9,11 @@ ui_audit_claude_token: "{{ vault_ui_audit_claude_token | default('') }}"
 ui_audit_gitlab_token: "{{ vault_ui_audit_gitlab_token | default('') }}"
 
 # Not a secret: useless without the bot token. Group and channel IDs
-# start with -100.
-alertmanager_telegram_chat_id: -1001957681155
-# Your private chat with the bot: UI audit reports and failed runs
-ui_audit_telegram_chat_id: "625877100"
+# start with -100; a private chat's ID is your user ID.
+# Your private chat with the bot: alerts, UI audit reports and failed runs
+telegram_private_chat_id: "625877100"
+alertmanager_telegram_chat_id: "{{ telegram_private_chat_id }}"
+ui_audit_telegram_chat_id: "{{ telegram_private_chat_id }}"
 
 # Keys for Claude (user dev), see roles/claude_code/defaults/main.yml:
 # the bot token so it can send you clips and files, a read-only Grafana
