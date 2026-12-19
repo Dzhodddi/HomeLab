@@ -28,9 +28,10 @@ groups:
 
       # The bouncer pulls every 10 s. Without it, CrowdSec still decides
       # bans, but the firewall doesn't drop anyone.
+      # CrowdSec can add @<its IP> to the name (it did after a reboot).
       - alert: CrowdSecBouncerNotPulling
         expr: >-
-          (sum(rate(cs_lapi_bouncer_requests_total{bouncer="firewall"}[5m]))
+          (sum(rate(cs_lapi_bouncer_requests_total{bouncer=~"firewall(@.*)?"}[5m]))
             or vector(0)) == 0
           and on () (up{job="crowdsec"} == 1)
         for: 5m
