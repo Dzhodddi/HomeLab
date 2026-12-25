@@ -17,3 +17,4 @@
     - glance
     - claude_code
     - ui_audit
+    - tailscale

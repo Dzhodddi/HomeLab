@@ -272,6 +272,21 @@ sudo journalctl _SYSTEMD_USER_UNIT=ui-audit.service -f       # watch it
 sudo journalctl _SYSTEMD_USER_UNIT=ui-audit-build.service  # image build
 ```
 
+### `tailscale` role
+
+A private network between your own devices ([Tailscale](https://tailscale.com)), to reach the server from anywhere. The server connects out, so no port is opened on the router or in the firewall.
+
+- Installs Tailscale from its own package source, updated automatically like Debian's packages
+- The firewall applies to your Tailscale devices too: they reach Traefik (8080 and 8443), but not SSH
+
+One-time login. On the server, from your own account:
+
+```bash
+sudo tailscale up --accept-dns=false   # open the link and sign in
+```
+
+`--accept-dns=false` keeps the server's own DNS settings. Then open the [machine list](https://login.tailscale.com/admin/machines) and choose **Disable key expiry** for the server, or it drops off the network after 180 days.
+
 ## Repo layout
 
 | File | What it is |
