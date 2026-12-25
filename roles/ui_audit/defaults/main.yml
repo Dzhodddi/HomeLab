@@ -64,3 +64,32 @@ ui_audit_sites:
       main.css by hand; don't recompile it. Found by hand on 2026-12-19, not
       yet fixed: grey helper text (.supplement-text, .mini-card__subtitle)
       at contrast 3.1-3.2; faculty taxonomy colours on light grey (3.9).
+  - name: email-templates
+    project: ukma/email-templates
+    branch: main
+    install: ""
+    serve: python3 -m http.server 4400
+    url: http://localhost:4400
+    build: ""
+    pages:
+      - /uk/ACTION_WITH_DOCUMENT.html
+      - /uk/COURSE_WORK_EVALUATED.html
+      - /uk/COURSE_WORK_REQUEST_APPROVED.html
+      - /uk/COURSE_WORK_REQUEST_REJECTED.html
+      - /uk/DOCUMENT_VIEWING_ALLOWED.html
+      - /uk/EXECUTE_DOCUMENT.html
+      - /uk/EXECUTE_DOCUMENT_DEADLINE.html
+      - /uk/EXECUTE_DOCUMENT_EXECUTOR.html
+      - /uk/EXECUTE_DOCUMENT_FULL.html
+      - /uk/NEW_COURSE_WORK_REQUEST.html
+      - /uk/NEW_COURSE_WORK_REQUEST_SENT.html
+      - /uk/SUCCESSFUL_REGISTRATION.html
+    notes: >-
+      HTML emails, filled in by the notification service. Check them at 375
+      and 1440 only; 768 adds nothing. Keep them email-safe: inline style
+      attributes on table layout only, no <style> blocks, classes, flexbox,
+      grid or CSS variables, since mail clients drop them. Leave every
+      placeholder in double curly braces (parameter.…) exactly as it is;
+      they show as raw text in the browser, which is expected. The logo is
+      loaded from an external site and may not load; that is not a problem
+      to fix.
