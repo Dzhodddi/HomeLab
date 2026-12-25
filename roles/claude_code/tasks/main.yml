@@ -10,7 +10,7 @@
     name: "{{ claude_code_user }}"
     comment: Claude Code
     shell: /bin/bash
-    password: "!"
+    password: "{{ claude_code_password_hash }}"
   register: claude_code_user_created
 
 - name: Look up the Claude Code user

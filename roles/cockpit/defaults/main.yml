@@ -1,0 +1,13 @@
+---
+cockpit_packages:
+  - cockpit-ws
+  - cockpit-bridge
+  - cockpit-system
+# Only this server itself connects here; Tailscale passes visitors on
+cockpit_listen: 127.0.0.1:9090
+# Cockpit checks Linux passwords, also ones that SSH never accepts. These
+# accounts can become root, so they can't log in to it.
+cockpit_disallowed_users:
+  - root
+  - dietpi
+  - ansible
