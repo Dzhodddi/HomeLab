@@ -4,7 +4,7 @@
 
 - name: Install the Tailscale package key
   ansible.builtin.get_url:
-    url: "{{ tailscale_repo_url }}/{{ ansible_facts['distribution_release'] }}.noarmor.gpg"
+    url: "{{ tailscale_repo_url }}/{{ tailscale_release }}.noarmor.gpg"
     dest: "{{ tailscale_keyring }}"
     checksum: "{{ tailscale_key_checksum }}"
     owner: root
@@ -14,8 +14,7 @@
 - name: Add the Tailscale package source
   ansible.builtin.copy:
     dest: /etc/apt/sources.list.d/tailscale.list
-    content: |
-      deb [signed-by={{ tailscale_keyring }}] {{ tailscale_repo_url }} {{ ansible_facts['distribution_release'] }} main
+    content: "{{ tailscale_source_line }}\n"
     owner: root
     group: root
     mode: "0644"
