@@ -151,7 +151,7 @@ sudo -u homelab podman ps
 
 - Bans attackers automatically. The [CrowdSec](https://www.crowdsec.net/) engine (a rootless Quadlet, like the other services) reads Traefik's access log, read-only, and spots password guessing (401s), scanning (404s on `/.env`, `/wp-login.php`…) and known exploit attempts
 - The firewall bouncer (Debian package `crowdsec-firewall-bouncer`, on the host: only root can change the firewall) fetches the bans every 10 s and drops those IPs on every port, in its own nftables tables (`crowdsec`, `crowdsec6`), next to `host_guard`
-- Bans last 4 hours, then expire on their own. Private IPs (home network, the server itself) are never banned
+- Bans last 4 hours, then expire on their own. Private IPs (home network, the server itself) and your Tailscale devices are never banned
 - Also blocks IPs from CrowdSec's community blocklist (IPs that attacked other CrowdSec users). In return, the engine reports the IPs it bans here (IP, rule, time) to CrowdSec
 - The engine's API is on `127.0.0.1:8081`, for the bouncer only. Its key is made on the server the first time (`/etc/crowdsec-engine/bouncer.key`, root only), not in the vault
 - `base_blocked_ips` stays for permanent, manual bans
