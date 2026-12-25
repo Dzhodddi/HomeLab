@@ -82,6 +82,7 @@
     # Tailscale remembers it. While HTTPS is off for your network, the command
     # waits for you to turn it on, so stop it and show its link.
     - name: Pass visitors on to Cockpit
-      ansible.builtin.command: "timeout 30 tailscale serve --bg http://{{ cockpit_listen }}"
+      ansible.builtin.command: >-
+        timeout 30 tailscale serve --bg http://{{ cockpit_listen }}
       when: ('http://' ~ cockpit_listen) not in cockpit_served.stdout
       changed_when: true
