@@ -21,6 +21,15 @@
     mode: "0644"
   notify: Restart crowdsec
 
+- name: Install the whitelist for Tailscale devices
+  ansible.builtin.copy:
+    src: tailscale-whitelist.yaml
+    dest: "{{ crowdsec_dir }}/tailscale-whitelist.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart crowdsec
+
 # The bouncer's key for the engine's API. Made once, on the server, and kept
 # there: it never leaves the machine, so it doesn't need the vault.
 - name: Create the bouncer key

@@ -23,11 +23,12 @@ loki.process "traefik" {
   }
 
   // source=lan for the home network (the LAN in roles/base/files/
-  // nftables.conf) and the server itself, source=internet for everyone
-  // else. The Visitors dashboard hides lan by default.
+  // nftables.conf), your Tailscale devices (100.64.0.0/10) and the server
+  // itself, source=internet for everyone else. The Visitors dashboard hides
+  // lan by default.
   stage.template {
     source   = "source"
-    template = `{{ if or (hasPrefix "192.168.8." .client) (hasPrefix "127." .client) (eq .client "::1") }}lan{{ else }}internet{{ end }}`
+    template = `{{ if or (hasPrefix "192.168.8." .client) (hasPrefix "127." .client) (eq .client "::1") (hasPrefix "fd7a:115c:a1e0:" .client) (regexMatch "^100[.](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.]" .client) }}lan{{ else }}internet{{ end }}`
   }
 
   stage.labels {

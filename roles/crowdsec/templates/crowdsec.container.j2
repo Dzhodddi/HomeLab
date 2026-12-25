@@ -15,6 +15,7 @@ Volume=crowdsec-data.volume:/var/lib/crowdsec/data
 Volume=crowdsec-config.volume:/etc/crowdsec
 Volume={{ traefik_log_dir }}:/var/log/traefik:ro
 Volume={{ crowdsec_dir }}/acquis-traefik.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
+Volume={{ crowdsec_dir }}/tailscale-whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/tailscale-whitelist.yaml:ro
 # Quoted: unquoted, systemd would split the list at the spaces
 Environment="COLLECTIONS={{ crowdsec_collections | join(' ') }}"
 # Registers the host's firewall bouncer under this key

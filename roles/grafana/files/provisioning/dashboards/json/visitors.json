@@ -13,15 +13,15 @@
     "from": "now-24h",
     "to": "now"
   },
-  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in VictoriaLogs. 'Traffic from' defaults to Internet, hiding the home network.",
+  "description": "Who reaches Traefik, where they go, and with what. Source: Traefik access log in VictoriaLogs. 'Traffic from' defaults to Internet, hiding the home network and your Tailscale devices.",
   "templating": {
     "list": [
       {
         "type": "custom",
         "name": "from",
         "label": "Traffic from",
-        "description": "Internet hides your own browsing from the home network (192.168.8.x)",
-        "query": "Internet : internet, Home LAN : lan",
+        "description": "Internet hides your own browsing from the home network (192.168.8.x) and your Tailscale devices",
+        "query": "Internet : internet, Home LAN and Tailscale : lan",
         "includeAll": true,
         "allValue": ".*",
         "multi": false,
@@ -41,7 +41,7 @@
             "selected": true
           },
           {
-            "text": "Home LAN",
+            "text": "Home LAN and Tailscale",
             "value": "lan",
             "selected": false
           }

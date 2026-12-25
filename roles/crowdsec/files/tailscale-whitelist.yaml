@@ -1,0 +1,10 @@
+---
+# Managed by Ansible (roles/crowdsec/files/tailscale-whitelist.yaml).
+# CrowdSec's own whitelist covers the home network, but not Tailscale's range.
+name: homelab/tailscale-whitelist
+description: Never ban your own devices on the Tailscale network
+whitelist:
+  reason: Tailscale network
+  cidr:
+    - 100.64.0.0/10
+    - fd7a:115c:a1e0::/48

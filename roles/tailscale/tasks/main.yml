@@ -30,12 +30,20 @@
     group: root
     mode: "0644"
 
+- name: Check whether Tailscale is installed
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: tailscale_binary
+
 - name: Install Tailscale
   ansible.builtin.apt:
     name: tailscale
     update_cache: true
-    # Look right away if the source is new, else at most once a day
-    cache_valid_time: "{{ 0 if tailscale_source is changed else 86400 }}"
+    # Look right away if the source is new or an earlier install failed,
+    # else at most once a day
+    cache_valid_time: >-
+      {{ 0 if tailscale_source is changed or not tailscale_binary.stat.exists
+         else 86400 }}
   # In --check the source isn't written yet, so there is no such package
   when: not (ansible_check_mode and tailscale_source is changed)
 
