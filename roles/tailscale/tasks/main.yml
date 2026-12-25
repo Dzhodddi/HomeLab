@@ -1,0 +1,55 @@
+---
+# Private network between your own devices. Joining it is a one-time login by
+# hand (see README), so no key is kept in this repo.
+
+- name: Install the Tailscale package key
+  ansible.builtin.get_url:
+    url: "{{ tailscale_repo_url }}/{{ tailscale_release }}.noarmor.gpg"
+    dest: "{{ tailscale_keyring }}"
+    checksum: "{{ tailscale_key_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the Tailscale package source
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: "{{ tailscale_source_line }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  register: tailscale_source
+
+# By default only Debian's own packages update themselves
+- name: Update Tailscale automatically too
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-tailscale
+    content: |
+      Unattended-Upgrade::Origins-Pattern:: "origin=Tailscale,label=Tailscale";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check whether Tailscale is installed
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: tailscale_binary
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+    # Look right away if the source is new or an earlier install failed,
+    # else at most once a day
+    cache_valid_time: >-
+      {{ 0 if tailscale_source is changed or not tailscale_binary.stat.exists
+         else 86400 }}
+  # In --check the source isn't written yet, so there is no such package
+  when: not (ansible_check_mode and tailscale_source is changed)
+
+- name: Ensure Tailscale is running
+  ansible.builtin.systemd:
+    name: tailscaled.service
+    enabled: true
+    state: started
+  when: not (ansible_check_mode and tailscale_source is changed)
