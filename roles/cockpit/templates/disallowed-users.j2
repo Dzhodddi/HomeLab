@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for user in cockpit_disallowed_users %}
+{{ user }}
+{% endfor %}

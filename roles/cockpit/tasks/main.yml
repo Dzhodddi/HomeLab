@@ -12,13 +12,9 @@
 
 # Before the package: it starts listening as soon as it is installed
 - name: Listen only on this server
-  ansible.builtin.copy:
+  ansible.builtin.template:
+    src: listen.conf.j2
     dest: /etc/systemd/system/cockpit.socket.d/listen.conf
-    content: |
-      # {{ ansible_managed }}
-      [Socket]
-      ListenStream=
-      ListenStream={{ cockpit_listen }}
     owner: root
     group: root
     mode: "0644"
@@ -43,11 +39,9 @@
   register: cockpit_installed
 
 - name: Keep accounts that can become root out
-  ansible.builtin.copy:
+  ansible.builtin.template:
+    src: disallowed-users.j2
     dest: /etc/cockpit/disallowed-users
-    content: |
-      # {{ ansible_managed }}
-      {{ cockpit_disallowed_users | join('\n') }}
     owner: root
     group: root
     mode: "0644"
@@ -60,6 +54,11 @@
     daemon_reload: true
   # In --check the package isn't installed yet
   when: not (ansible_check_mode and cockpit_installed is changed)
+
+# The last task below can fail. Handlers that are still waiting, also those of
+# earlier roles, would then never run.
+- name: Apply configuration changes now
+  ansible.builtin.meta: flush_handlers
 
 - name: Check whether Tailscale is logged in
   ansible.builtin.command: tailscale status --json

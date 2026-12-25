@@ -289,10 +289,10 @@ sudo tailscale up --accept-dns=false   # open the link and sign in
 
 ### `cockpit` role
 
-[Cockpit](https://cockpit-project.org) at `https://<server>.<your-tailnet>.ts.net`: services, logs, a terminal and scheduled jobs in the browser. **Only devices on your Tailscale network can open it.**
+[Cockpit](https://cockpit-project.org) at `https://<server>.<your-tailnet>.ts.net`: services, a terminal and scheduled jobs in the browser. **Only devices on your Tailscale network can open it.**
 
 - Listens on `127.0.0.1` only. Tailscale passes visitors on and brings the HTTPS certificate
-- You log in as `dev`, which has no sudo: you manage dev's jobs and can look at the system's, but not change them. Change those in this repo
+- You log in as `dev`, which has no sudo: you manage dev's jobs and read their logs. You can look at the system's jobs, but not change them (do that in this repo) or read their logs
 - `root`, `dietpi` and `ansible` can't log in (`cockpit_disallowed_users`)
 
 Once, after the [Tailscale login](#tailscale-role):

@@ -4,7 +4,11 @@
     name: cockpit.socket
     state: restarted
     daemon_reload: true
+  # In --check the package isn't installed, so the unit doesn't exist yet
+  when: not (ansible_check_mode and cockpit_installed is changed)
+
 - name: Restart cockpit
   ansible.builtin.systemd:
     name: cockpit.service
     state: restarted
+  when: not (ansible_check_mode and cockpit_installed is changed)
