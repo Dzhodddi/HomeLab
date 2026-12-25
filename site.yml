@@ -18,3 +18,4 @@
     - claude_code
     - ui_audit
     - tailscale
+    - cockpit  # after tailscale: only reachable through it

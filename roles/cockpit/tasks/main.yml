@@ -1,0 +1,87 @@
+---
+- name: Create the configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/cockpit
+    - /etc/systemd/system/cockpit.socket.d
+
+# Before the package: it starts listening as soon as it is installed
+- name: Listen only on this server
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/cockpit.socket.d/listen.conf
+    content: |
+      # {{ ansible_managed }}
+      [Socket]
+      ListenStream=
+      ListenStream={{ cockpit_listen }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart cockpit socket
+
+- name: Configure Cockpit
+  ansible.builtin.copy:
+    src: cockpit.conf
+    dest: /etc/cockpit/cockpit.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart cockpit
+
+- name: Install Cockpit
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 86400  # 1 day
+    name: "{{ cockpit_packages }}"
+    # Without the pages for storage, networks and updates
+    install_recommends: false
+  register: cockpit_installed
+
+- name: Keep accounts that can become root out
+  ansible.builtin.copy:
+    dest: /etc/cockpit/disallowed-users
+    content: |
+      # {{ ansible_managed }}
+      {{ cockpit_disallowed_users | join('\n') }}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure Cockpit is listening
+  ansible.builtin.systemd:
+    name: cockpit.socket
+    enabled: true
+    state: started
+    daemon_reload: true
+  # In --check the package isn't installed yet
+  when: not (ansible_check_mode and cockpit_installed is changed)
+
+- name: Check whether Tailscale is logged in
+  ansible.builtin.command: tailscale status --json
+  register: cockpit_tailscale
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: Offer Cockpit on the Tailscale network
+  when: >-
+    (cockpit_tailscale.stdout | default('{}', true) | from_json).BackendState
+    | default('') == 'Running'
+  block:
+    - name: See what Tailscale offers now
+      ansible.builtin.command: tailscale serve status --json
+      register: cockpit_served
+      check_mode: false
+      changed_when: false
+
+    # Tailscale remembers it. While HTTPS is off for your network, the command
+    # waits for you to turn it on, so stop it and show its link.
+    - name: Pass visitors on to Cockpit
+      ansible.builtin.command: "timeout 30 tailscale serve --bg http://{{ cockpit_listen }}"
+      when: ('http://' ~ cockpit_listen) not in cockpit_served.stdout
+      changed_when: true

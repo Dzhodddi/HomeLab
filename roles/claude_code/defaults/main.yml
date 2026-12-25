@@ -2,6 +2,8 @@
 # Claude Code runs as this user: no sudo, no SSH, no access to the
 # containers or the vault. Reach it with `sudo -iu dev` from your account.
 claude_code_user: dev
+# "!" means no password. Only Cockpit asks for one (see roles/cockpit).
+claude_code_password_hash: "!"
 claude_code_home: "/home/{{ claude_code_user }}"
 # Where Claude works; clone your repos here
 claude_code_workdir: "{{ claude_code_home }}/src"

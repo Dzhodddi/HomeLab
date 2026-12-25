@@ -221,7 +221,7 @@ sudo -u homelab XDG_RUNTIME_DIR=/run/user/$(id -u homelab) podman exec crowdsec 
 
 Claude Code on the server, driven from the Claude app on your phone or claude.ai/code ([Remote Control](https://code.claude.com/docs/en/remote-control)). The server only connects out, so no port is opened.
 
-- Runs as the `dev` user: no password, no sudo, no SSH, no access to the containers or the vault (except the two keys below, if you switch them on)
+- Runs as the `dev` user: no password (unless you set one for [Cockpit](#cockpit-role)), no sudo, no SSH, no access to the containers or the vault (except the two keys below, if you switch them on)
 - Works in `/home/dev/src`; clone your repos there
 - Installs Claude Code with the native installer (it then updates itself) plus `git`, `gh`, `tmux`, `ripgrep`, `jq`, build tools
 - `claude-remote.service` (a `dev` user unit) keeps `claude remote-control` running inside tmux, restarted if it exits
@@ -286,6 +286,21 @@ sudo tailscale up --accept-dns=false   # open the link and sign in
 ```
 
 `--accept-dns=false` keeps the server's own DNS settings. Then open the [machine list](https://login.tailscale.com/admin/machines) and choose **Disable key expiry** for the server, or it drops off the network after 180 days.
+
+### `cockpit` role
+
+[Cockpit](https://cockpit-project.org) at `https://<server>.<your-tailnet>.ts.net`: services, logs, a terminal and scheduled jobs in the browser. **Only devices on your Tailscale network can open it.**
+
+- Listens on `127.0.0.1` only. Tailscale passes visitors on and brings the HTTPS certificate
+- You log in as `dev`, which has no sudo: you manage dev's jobs and can look at the system's, but not change them. Change those in this repo
+- `root`, `dietpi` and `ansible` can't log in (`cockpit_disallowed_users`)
+
+Once, after the [Tailscale login](#tailscale-role):
+
+1. Turn on MagicDNS and HTTPS certificates in the [DNS settings](https://login.tailscale.com/admin/dns). The server's name then appears in public certificate logs, but only your devices can connect to it.
+2. Choose a long password for `dev`. Run `openssl passwd -6`, and store the result in the vault as `vault_dev_password_hash` (see [Secrets](#secrets)).
+
+`sudo tailscale serve status` shows the address.
 
 ## Repo layout
 
