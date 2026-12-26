@@ -15,4 +15,8 @@ git config --global credential.https://gitlab.com.helper \
 # Repos, screenshots and "already fixed" notes survive between runs
 mkdir -p /work/repos /work/screenshots /work/state
 
+# Skills from the HomeLab repo (/config/skills), e.g. pr-description
+mkdir -p "$HOME/.claude"
+ln -sfn /config/skills "$HOME/.claude/skills"
+
 exec claude -p --dangerously-skip-permissions "$(cat /config/PROMPT.md)"
