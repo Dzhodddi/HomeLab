@@ -62,6 +62,14 @@
     group: root
     mode: "0644"
 
+- name: Install the skills the bot uses
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/.claude/skills/"
+    dest: "{{ ui_audit_config_dir }}/skills/"
+    owner: root
+    group: root
+    mode: u=rwX,go=rX
+
 - name: Store the tokens as Podman secrets
   containers.podman.podman_secret:
     name: "{{ item.name }}"

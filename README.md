@@ -260,6 +260,7 @@ Twice a day, a container with Claude Code, Playwright and `glab` checks the Fido
 - Runs as the `uiaudit` user, separate from `homelab` and `dev`: its own Podman secrets and containers, no password, no shell, no SSH
 - The image is built on the server from `roles/ui_audit/files/image/` (Quadlet `.build`); a version change there rebuilds it on the next run of Ansible
 - `PROMPT.md` (from `templates/PROMPT.md.j2`) is mounted read-only: changing the prompt is a PR, not a rebuild
+- Writes MR descriptions with the `pr-description` skill from `.claude/skills/` (installed to `/config/skills`, linked into the bot's `~/.claude/skills`). The same skill applies to PRs in this repo
 - The sites it checks are `ui_audit_sites` in `defaults/main.yml`: repo, branch, how to install, serve and build, and which pages to check. A site must run in the image (Node and Python, no Java, no login)
 - Reports each run to Telegram (`ui_audit_telegram_chat_id`; empty turns it off): the bot's short report, and from `ui-audit-failed.service` (`OnFailure=`) a message when a run fails or is stopped at `ui_audit_max_runtime`. Uses the Alertmanager bot's token, as Podman secret `ui-audit-telegram-token`
 - At most one open MR per site (branches `ui-audit/…`, label `ui-audit`): a site with one waiting for review is skipped. Notes on what it found, fixed or rejected stay in the `ui-audit-state` volume (`/work/state/notes.md`)
